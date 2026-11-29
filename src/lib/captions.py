@@ -33,7 +33,7 @@ def from_filename(filename: str) -> str | None:
     text = re.sub(r"[_]+", " ", stem)
     text = re.sub(r"(?<=\w)-(?=\w)", " ", text)      # hyphen between words -> space
     text = re.sub(r"\s{2,}", " ", text).strip()
-    if not text or len(text) < 3:
+    if not text or (text.isascii() and len(text) < 3):
         return None
     if text.islower():                               # only title-case if all-lower
         text = " ".join(w if w in {"a", "an", "the", "of", "in", "on", "and", "to",
