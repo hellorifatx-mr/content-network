@@ -131,15 +131,16 @@ def truncate(text: str, limit: int) -> str:
     return (cut.rsplit(" ", 1)[0] if " " in cut[-20:] else cut).rstrip()
 
 
+NL = chr(10)
+
+
 def for_platform(platform, c, spec) -> dict:
     """Compose the exact text each platform wants."""
     cap_max = int(spec.get("caption_max") or 2200)
     ttl_max = int(spec.get("title_max") or 100)
     caption, tags = c.get("caption", ""), (c.get("hashtags") or "").strip()
     if platform in ("facebook", "instagram", "tiktok"):
-        body = f"{caption}
-
-{tags}".strip() if tags else caption
+        body = (caption + NL + NL + tags).strip() if tags else caption
         return {"caption": truncate(body, cap_max),
                 "title": truncate(c.get("title", ""), ttl_max)}
     if platform == "pinterest":
@@ -147,9 +148,7 @@ def for_platform(platform, c, spec) -> dict:
                 "description": truncate(caption, cap_max),
                 "link": c.get("link", "")}
     if platform == "youtube":
-        desc = f"{caption}
-
-{tags}".strip()
+        desc = (caption + NL + NL + tags).strip()
         return {"title": truncate(c.get("title") or caption, ttl_max),
                 "description": truncate(desc, cap_max)}
     return {"caption": truncate(caption, cap_max)}
