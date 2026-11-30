@@ -1,0 +1,45 @@
+name: diagnose
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many past days to check"
+        default: "7"
+      live:
+        description: "Also ask Facebook/Instagram (posts nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read                  # read-only: this workflow can never change the repo
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Run diagnose
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          META_SYSTEM_TOKEN: ${{ secrets.META_SYSTEM_TOKEN }}
+          DIAG_DAYS: ${{ inputs.days || '7' }}
+          DIAG_LIVE: ${{ inputs.live && 'true' || 'false' }}
+        run: python -m src.tools.diagnose
+      - name: Show report on the run page
+        if: always()
+        run: |
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat diagnose.txt >> $GITHUB_STEP_SUMMARY || true
+          echo '```' >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnose-report
+          path: diagnose.txt
+          retention-days: 14
