@@ -1,9 +1,22 @@
-"""Instagram: container -> poll -> publish. Requires a public media URL (R2)."""
+"""Instagram: container -> poll -> publish. Requires a public media URL (R2).
+
+SCHEDULING FIX version:
+- verify() now asks Instagram about the container itself (the old one searched
+  captions with a value that was never stored, so it could never find anything).
+- a container that fails to FETCH the file (busy r2.dev URL) is retried later
+  instead of being treated like a permanent media error.
+- 'media not ready yet' on publish is retried a few times inside the same run.
+- fewer status calls per post (lighter on Meta's rate limits when many accounts post).
+"""
 import time
 from ..lib.util import LOG, ApiError, http, env
 from .base import PublishResult
 
 GRAPH = "https://graph.facebook.com/v21.0"
+POLL_PLAN = [3, 4, 5, 6, 8, 8, 10, 10, 12, 12, 15, 15, 15, 15, 20, 20, 20, 20, 25, 25]  # ~4.5 min
+FETCH_WORDS = ("2207052", "2207003", "download", "fetch", "uri", "url", "timed out",
+               "timeout", "could not be retrieved")
+NOT_READY = ("9007", "2207027", "not ready", "not available", "not finished")
 
 
 def publish(job, content, account, text, media, spec, publish_at=None, staged_url=None):
@@ -35,11 +48,12 @@ def publish(job, content, account, text, media, spec, publish_at=None, staged_ur
         data["image_url"] = staged_url
     cid = http("POST", f"{GRAPH}/{ig_id}/media", data=data,
                where="ig.container").json()["id"]
-    job["_external_ref"] = cid
+    job["_external_ref"] = cid          # saved to the ledger immediately by the caller
 
     # 2) wait for Instagram to finish downloading + transcoding
-    for _ in range(40):                              # up to ~5 minutes
-        time.sleep(8)
+    st = {}
+    for wait in POLL_PLAN:
+        time.sleep(wait)
         st = http("GET", f"{GRAPH}/{cid}",
                   params={"fields": "status_code,status", "access_token": token},
                   where="ig.container.status").json()
@@ -47,28 +61,43 @@ def publish(job, content, account, text, media, spec, publish_at=None, staged_ur
         if code == "FINISHED":
             break
         if code in ("ERROR", "EXPIRED"):
-            raise ApiError(400, str(st), "ig.container.error")
+            detail = str(st)
+            if any(w in detail.lower() for w in FETCH_WORDS):
+                # Instagram could not download the file: temporary, retry later
+                raise ApiError(503, f"instagram could not fetch the media: {detail}",
+                               "ig.container.fetch")
+            raise ApiError(400, detail, "ig.container.error")
     else:
-        raise ApiError(None, "container never finished", "ig.container.timeout")
+        # never published, so this is safe to retry (NOT in doubt)
+        raise ApiError(504, f"container not ready after polling: {st}",
+                       "ig.container.timeout")
 
-    # 3) publish
-    pid = http("POST", f"{GRAPH}/{ig_id}/media_publish",
-               data={"creation_id": cid, "access_token": token},
-               where="ig.publish").json()["id"]
-    return PublishResult(pid, "published")
+    # 3) publish (the only irreversible step)
+    last = None
+    for i in range(3):
+        try:
+            pid = http("POST", f"{GRAPH}/{ig_id}/media_publish",
+                       data={"creation_id": cid, "access_token": token},
+                       where="ig.publish").json()["id"]
+            return PublishResult(pid, "published")
+        except ApiError as e:
+            last = e
+            if e.status is not None and any(w in str(e.body).lower() for w in NOT_READY):
+                time.sleep(10 + 10 * i)
+                continue
+            raise
+    raise last
 
 
 def verify(job, account):
-    token = env("META_SYSTEM_TOKEN")
-    ig_id = account["platform_id"]
-    try:
-        media = http("GET", f"{GRAPH}/{ig_id}/media",
-                     params={"fields": "id,caption,timestamp", "limit": 10,
-                             "access_token": token}, where="ig.verify").json()
-        want = (job.get("_caption") or "")[:60]
-        for m in media.get("data", []):
-            if want and want in (m.get("caption") or ""):
-                return m["id"]
-    except ApiError:
-        pass
+    """IN_DOUBT recovery. Returns the post reference if it IS on Instagram,
+    None if it definitely is not. Raises if Instagram can't be asked right now."""
+    cid = job.get("external_ref")
+    if not cid:
+        return None                       # no container was ever created
+    st = http("GET", f"{GRAPH}/{cid}",
+              params={"fields": "status_code", "access_token": env("META_SYSTEM_TOKEN")},
+              where="ig.verify").json()
+    if st.get("status_code") == "PUBLISHED":
+        return f"container:{cid}"
     return None
