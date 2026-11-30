@@ -1,4 +1,8 @@
-"""List category folders and files; download media to a temp path."""
+"""List category folders and files; download media to a temp path.
+
+SCHEDULING FIX version: download() gives every job its OWN temp file, so the
+Facebook and Instagram jobs of the same video can run at the same time safely.
+"""
 import io, os, pathlib
 from googleapiclient.http import MediaIoBaseDownload
 from .gauth import drive
@@ -51,16 +55,21 @@ def download_text(file_id: str) -> str:
     return drive().files().get_media(fileId=file_id).execute().decode("utf-8-sig")
 
 
-def download(file_id: str, filename: str) -> pathlib.Path:
+def download(file_id: str, filename: str, tag: str = "") -> pathlib.Path:
+    """tag = the job id. Each job gets its own file; written to .part first and
+    renamed only when complete, so a half-downloaded file is never published."""
     TMP.mkdir(exist_ok=True)
-    dest = TMP / f"{file_id}{pathlib.Path(filename).suffix.lower()}"
-    if dest.exists():
-        return dest
+    suffix = pathlib.Path(filename).suffix.lower()
+    name = f"{file_id}-{tag}{suffix}" if tag else f"{file_id}{suffix}"
+    dest = TMP / name
+    part = TMP / (name + ".part")
+    part.unlink(missing_ok=True)
     req = drive().files().get_media(fileId=file_id, supportsAllDrives=True)
-    with io.FileIO(dest, "wb") as fh:
+    with io.FileIO(part, "wb") as fh:
         dl = MediaIoBaseDownload(fh, req, chunksize=8 * 1024 * 1024)
         done = False
         while not done:
             _, done = dl.next_chunk()
+    part.replace(dest)
     LOG.info("downloaded %s (%.1f MB)", filename, dest.stat().st_size / 1e6)
     return dest

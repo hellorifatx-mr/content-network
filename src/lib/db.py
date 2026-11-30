@@ -1,7 +1,12 @@
-"""The ledger. Every state transition in the system goes through this file."""
+"""The ledger. Every state transition in the system goes through this file.
+
+SCHEDULING FIX version. Same tables, same columns, no migration needed.
+Changed: pick_content() never re-picks content that already has a job.
+Added:   jobs_between(), published_for_day(), pending_handoffs(), to_review().
+"""
 import pathlib, sqlite3
-from datetime import timedelta
 from .util import LOG, iso, now_utc, backoff_seconds, MAX_ATTEMPTS
+from datetime import timedelta
 
 DB_PATH = pathlib.Path("data/state.db")
 
@@ -27,6 +32,8 @@ CREATE TABLE IF NOT EXISTS jobs (
   updated_at_utc TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_jobs_due ON jobs(state,slot_at_utc);
 CREATE INDEX IF NOT EXISTS ix_jobs_acct ON jobs(account_key,published_at_utc);
+CREATE INDEX IF NOT EXISTS ix_jobs_acct_slot ON jobs(account_key,slot_at_utc);
+CREATE INDEX IF NOT EXISTS ix_jobs_content ON jobs(content_id);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_jobs_content_account ON jobs(content_id,account_key);
 CREATE TABLE IF NOT EXISTS job_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, job_id INTEGER NOT NULL, at_utc TEXT NOT NULL,
@@ -41,7 +48,8 @@ TERMINAL = ("PUBLISHED", "MANUAL_REVIEW", "SKIPPED", "CANCELLED")
 
 def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH, timeout=60, isolation_level=None)
+    con = sqlite3.connect(DB_PATH, timeout=60, isolation_level=None,
+                          check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA busy_timeout=60000")
     con.executescript(SCHEMA)
@@ -82,15 +90,24 @@ def upsert_content(con, row: dict):
 
 
 def pick_content(con, category, order, limit, allow_types, recycle_days=0):
+    """FIX: an item that already has ANY job is never picked again as 'new'.
+    The old version only looked at times_used, so items that were planned but not
+    yet published (or that failed everywhere) were picked again every day, the new
+    jobs were blocked as duplicates, and those slots were silently lost."""
+    if int(limit) <= 0:
+        return []
     order_sql = {"oldest": "first_seen_at ASC, filename ASC",
                  "newest": "first_seen_at DESC, filename ASC",
-                 "random": "RANDOM()"}.get(order, "first_seen_at ASC")
+                 "random": "RANDOM()"}.get(str(order or "oldest").strip().lower(),
+                                           "first_seen_at ASC, filename ASC")
     types = ",".join("?" * len(allow_types))
-    used = "times_used = 0"
+    fresh = ("(times_used = 0 AND NOT EXISTS "
+             "(SELECT 1 FROM jobs j WHERE j.content_id = content.content_id))")
+    used = fresh
     params = [category, *allow_types]
     if recycle_days and int(recycle_days) > 0:
         cutoff = iso(now_utc() - timedelta(days=int(recycle_days)))
-        used = "(times_used = 0 OR last_used_at < ?)"
+        used = f"({fresh} OR (times_used > 0 AND last_used_at < ?))"
         params.append(cutoff)
     q = (f"SELECT * FROM content WHERE category_code=? AND state='READY' "
          f"AND content_type IN ({types}) AND {used} ORDER BY {order_sql} LIMIT ?")
@@ -114,6 +131,14 @@ def create_job(con, key, content_id, account_key, platform, slot_at_utc, rid):
         return None
 
 
+def jobs_between(con, account_key, start_utc, end_utc):
+    """Every non-cancelled job of one account whose slot is inside [start, end)."""
+    return [dict(r) for r in con.execute(
+        """SELECT job_id, content_id, slot_at_utc, state FROM jobs
+           WHERE account_key=? AND slot_at_utc>=? AND slot_at_utc<? AND state!='CANCELLED'
+           ORDER BY slot_at_utc""", (account_key, iso(start_utc), iso(end_utc))).fetchall()]
+
+
 def due_jobs(con, limit=200):
     now = iso(now_utc())
     return [dict(r) for r in con.execute(
@@ -121,6 +146,20 @@ def due_jobs(con, limit=200):
            WHERE (j.state='SCHEDULED' AND j.slot_at_utc<=?)
               OR (j.state='RETRY_WAIT' AND COALESCE(j.next_attempt_utc,'')<=?)
            ORDER BY j.slot_at_utc ASC LIMIT ?""", (now, now, limit)).fetchall()]
+
+
+def pending_handoffs(con, platforms, lead_minutes=15, limit=500):
+    """Future SCHEDULED jobs on scheduled-mode platforms that the planner did not
+    manage to hand to the platform yet (planner killed, timed out, or skipped)."""
+    if not platforms:
+        return []
+    marks = ",".join("?" * len(platforms))
+    soon = iso(now_utc() + timedelta(minutes=lead_minutes))
+    return [dict(r) for r in con.execute(
+        f"""SELECT j.*, c.category_code FROM jobs j JOIN content c USING(content_id)
+            WHERE j.state='SCHEDULED' AND j.slot_at_utc>? AND j.platform IN ({marks})
+            ORDER BY j.slot_at_utc ASC LIMIT ?""",
+        (soon, *platforms, limit)).fetchall()]
 
 
 def in_doubt_jobs(con, limit=50):
@@ -184,6 +223,13 @@ def mark_failed(con, job, klass, message, rid):
     return "MANUAL_REVIEW"
 
 
+def to_review(con, job_id, rid, klass, message):
+    """Straight to MANUAL_REVIEW (used when we cannot safely tell if it posted)."""
+    con.execute("""UPDATE jobs SET state='MANUAL_REVIEW',last_error=?,last_error_class=?,
+        updated_at_utc=? WHERE job_id=?""", (message[:900], klass, iso(now_utc()), job_id))
+    _event(con, job_id, None, "MANUAL_REVIEW", rid, f"{klass}: {message[:300]}")
+
+
 def skip(con, job_id, rid, why):
     con.execute("UPDATE jobs SET state='SKIPPED',last_error=?,updated_at_utc=? WHERE job_id=?",
                 (why[:400], iso(now_utc()), job_id))
@@ -203,10 +249,19 @@ def recover_stale(con, rid, minutes=30):
 
 
 def published_today(con, account_key) -> int:
+    """Kept for older scripts. New code uses published_for_day()."""
     today = now_utc().strftime("%Y-%m-%d")
     return con.execute("""SELECT COUNT(*) FROM jobs WHERE account_key=?
         AND state='PUBLISHED' AND substr(published_at_utc,1,10)=?""",
         (account_key, today)).fetchone()[0]
+
+
+def published_for_day(con, account_key, start_utc, end_utc, exclude_job=None) -> int:
+    """FIX: the daily cap is counted per LOCAL day of the account (by the day each
+    post belongs to), not per UTC day. Late posts can no longer eat tomorrow's cap."""
+    return con.execute("""SELECT COUNT(*) FROM jobs WHERE account_key=? AND state='PUBLISHED'
+        AND slot_at_utc>=? AND slot_at_utc<? AND job_id!=?""",
+        (account_key, iso(start_utc), iso(end_utc), exclude_job or -1)).fetchone()[0]
 
 
 def _event(con, job_id, frm, to, rid, detail=""):
