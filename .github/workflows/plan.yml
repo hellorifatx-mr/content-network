@@ -3,6 +3,7 @@ name: plan
 on:
   schedule:
     - cron: "23 17 * * *"        # 17:23 UTC = 23:23 in Asia/Dhaka, plans tomorrow
+    - cron: "23 5 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
