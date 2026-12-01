@@ -354,7 +354,7 @@
       "platform_id": "1333696576497403",
       "parent_id": "",
       "account_type": "creator",
-      "status": "active",
+      "status": "paused",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -375,7 +375,7 @@
       "platform_id": "17841417943516238",
       "parent_id": "1333696576497403",
       "account_type": "creator",
-      "status": "active",
+      "status": "paused",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -984,7 +984,7 @@
       "platform_id": "1476764318847805",
       "parent_id": "",
       "account_type": "creator",
-      "status": "active",
+      "status": "paused",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -1005,7 +1005,7 @@
       "platform_id": "17841470034272228",
       "parent_id": "1476764318847805",
       "account_type": "creator",
-      "status": "active",
+      "status": "paused",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -1163,6 +1163,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-01T17:23:29Z",
+  "loaded_at": "2026-12-01T18:02:26Z",
   "warnings": []
 }
