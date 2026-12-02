@@ -233,8 +233,8 @@
       "display_name": "Pocket Ritual",
       "enabled": "TRUE",
       "platforms": "facebook,instagram",
-      "posts_per_day": "5",
-      "post_hours": "13, 16, 18, 20, 22",
+      "posts_per_day": "3",
+      "post_hours": "13, 16, 18",
       "window_start": "",
       "window_end": "",
       "timezone": "America/New_York",
@@ -972,7 +972,7 @@
       "platform_id": "1342696175599830",
       "parent_id": "",
       "account_type": "creator",
-      "status": "active",
+      "status": "paused",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -1529,6 +1529,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-02T19:02:25Z",
+  "loaded_at": "2026-12-02T20:02:23Z",
   "warnings": []
 }
