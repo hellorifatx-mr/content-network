@@ -770,7 +770,7 @@
       "twofa": "none",
       "recovery_ok": "no",
       "monetization": "not_eligible",
-      "followers": "0",
+      "followers": "1500",
       "notes": ""
     },
     {
@@ -791,7 +791,7 @@
       "twofa": "none",
       "recovery_ok": "no",
       "monetization": "not_eligible",
-      "followers": "1400",
+      "followers": "1600",
       "notes": ""
     },
     {
@@ -1529,6 +1529,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-02T11:02:26Z",
+  "loaded_at": "2026-12-02T12:02:24Z",
   "warnings": []
 }
