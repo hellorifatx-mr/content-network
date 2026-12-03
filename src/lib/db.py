@@ -3,6 +3,7 @@
 SCHEDULING FIX version. Same tables, same columns, no migration needed.
 Changed: pick_content() never re-picks content that already has a job.
 Added:   jobs_between(), published_for_day(), pending_handoffs(), to_review().
+TIKTOK LINKS update: pick_content(..., source="drive"|"tiktok"|"both").
 """
 import pathlib, sqlite3
 from .util import LOG, iso, now_utc, backoff_seconds, MAX_ATTEMPTS
@@ -89,7 +90,8 @@ def upsert_content(con, row: dict):
     return "inserted"
 
 
-def pick_content(con, category, order, limit, allow_types, recycle_days=0):
+def pick_content(con, category, order, limit, allow_types, recycle_days=0,
+                 source="both"):
     """FIX: an item that already has ANY job is never picked again as 'new'.
     The old version only looked at times_used, so items that were planned but not
     yet published (or that failed everywhere) were picked again every day, the new
@@ -109,8 +111,15 @@ def pick_content(con, category, order, limit, allow_types, recycle_days=0):
         cutoff = iso(now_utc() - timedelta(days=int(recycle_days)))
         used = f"({fresh} OR (times_used > 0 AND last_used_at < ?))"
         params.append(cutoff)
+    src = str(source or "both").strip().lower()
+    where_src = ""
+    if src == "tiktok":
+        where_src = "AND substr(content_id,1,7)='tiktok_' "
+    elif src == "drive":
+        where_src = "AND substr(content_id,1,7)!='tiktok_' "
     q = (f"SELECT * FROM content WHERE category_code=? AND state='READY' "
-         f"AND content_type IN ({types}) AND {used} ORDER BY {order_sql} LIMIT ?")
+         f"AND content_type IN ({types}) AND {used} {where_src}"
+         f"ORDER BY {order_sql} LIMIT ?")
     params.append(int(limit))
     return [dict(r) for r in con.execute(q, params).fetchall()]
 
