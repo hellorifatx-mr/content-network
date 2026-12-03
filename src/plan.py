@@ -12,11 +12,13 @@ SCHEDULING FIX version:
   every account that is NOT used is logged with the exact reason.
 - Facebook hand-offs run in parallel (one worker per account) inside a time budget;
   anything left over is handed off by the next hourly publish run.
+TIKTOK LINKS update: videos can come from Google Drive OR from TikTok links
+  (optional category column content_source = drive | tiktok | both; blank = both).
 """
 import os, sys
 from collections import Counter, OrderedDict
 from datetime import timedelta
-from .lib import db, drive, media as mediautil, sheets, schedule as sch
+from .lib import db, media as mediautil, sheets, schedule as sch, sources
 from .lib.captions import for_platform
 from .lib.util import (LOG, ApiError, idem_key, iso, now_utc, run_id,
                        setup_logging, dry_run)
@@ -120,8 +122,9 @@ def plan_category(con, cfg, cat, now, rid, stats, handoffs):
     new_keys = sorted({k for _, k, _ in need if k not in key_content})
     types = [t.strip().lower() for t in (cat.get("content_types") or "video,image").split(",")
              if t.strip()]
+    src = sch.norm(cat.get("content_source")) or "both"     # drive | tiktok | both
     pool = db.pick_content(con, code, cat.get("pick_order", "oldest"), len(new_keys),
-                           types, cat.get("recycle_after_days", 0))
+                           types, cat.get("recycle_after_days", 0), source=src)
     for k, item in zip(new_keys, pool):
         key_content[k] = item["content_id"]
     if len(pool) < len(new_keys):
@@ -138,7 +141,7 @@ def plan_category(con, cfg, cat, now, rid, stats, handoffs):
                             lane.key, lane.platform, iso(s), rid)
         if not jid:                       # this account already had this item
             extra = db.pick_content(con, code, cat.get("pick_order", "oldest"), 1, types,
-                                    cat.get("recycle_after_days", 0))
+                                    cat.get("recycle_after_days", 0), source=src)
             if not extra:
                 stats["blocked"] += 1
                 continue
@@ -238,7 +241,7 @@ def handoff(con, job_id, item, account, spec, slot, rid) -> bool:
     job["attempts"] = attempts
     path = None
     try:
-        path = drive.download(item["content_id"], item["filename"], tag=str(job_id))
+        path = sources.download(con, item, tag=str(job_id))
         meta = mediautil.probe(path) if item["content_type"] == "video" else {}
         why = mediautil.fits(spec, meta, path.stat().st_size, item["content_type"])
         if why:

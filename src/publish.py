@@ -15,11 +15,13 @@ SCHEDULING FIX version:
 - a Facebook post whose hand-off failed is re-SCHEDULED for its real time (not
   posted live hours early); a Facebook post the planner never reached is handed off.
 - the platform's upload id is saved the moment it exists, so IN_DOUBT can be checked.
+TIKTOK LINKS update: the video file comes from Drive or from a TikTok link
+  (lib/sources.py decides). Everything after the download is identical.
 """
 import os, sys
 from collections import Counter, OrderedDict
 from datetime import timedelta
-from .lib import db, drive, media as mediautil, sheets, staging, schedule as sch
+from .lib import db, media as mediautil, sheets, staging, schedule as sch, sources
 from .lib.captions import for_platform
 from .lib.util import (LOG, ApiError, dry_run, iso, now_utc, parse_iso, run_id,
                        setup_logging)
@@ -171,7 +173,7 @@ def publish_one(con, cfg, accounts, cats, job, rid) -> str:
                                   (job["job_id"],)).fetchone()[0]
     path = stage_key = None
     try:
-        path = drive.download(item["content_id"], item["filename"], tag=str(job["job_id"]))
+        path = sources.download(con, item, tag=str(job["job_id"]))
         meta = mediautil.probe(path) if item["content_type"] == "video" else {}
         why = mediautil.fits(spec, meta, path.stat().st_size, item["content_type"])
         if why:
