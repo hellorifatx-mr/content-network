@@ -4,6 +4,8 @@ SCHEDULING FIX version. Same tables, same columns, no migration needed.
 Changed: pick_content() never re-picks content that already has a job.
 Added:   jobs_between(), published_for_day(), pending_handoffs(), to_review().
 TIKTOK LINKS update: pick_content(..., source="drive"|"tiktok"|"both").
+v2: TikTok-only categories follow the links file order (top newest, bottom oldest);
+    pick_order also accepts older/newer; links removed from the file are not picked.
 """
 import pathlib, sqlite3
 from .util import LOG, iso, now_utc, backoff_seconds, MAX_ATTEMPTS
@@ -54,6 +56,8 @@ def connect() -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA busy_timeout=60000")
     con.executescript(SCHEMA)
+    from . import tiktok_source                  # TikTok link tables (no-op if present)
+    tiktok_source.ensure_table(con)
     return con
 
 
@@ -98,10 +102,12 @@ def pick_content(con, category, order, limit, allow_types, recycle_days=0,
     jobs were blocked as duplicates, and those slots were silently lost."""
     if int(limit) <= 0:
         return []
+    o = str(order or "oldest").strip().lower()
+    o = {"old": "oldest", "older": "oldest", "new": "newest", "newer": "newest",
+         "latest": "newest", "rand": "random"}.get(o, o)
     order_sql = {"oldest": "first_seen_at ASC, filename ASC",
                  "newest": "first_seen_at DESC, filename ASC",
-                 "random": "RANDOM()"}.get(str(order or "oldest").strip().lower(),
-                                           "first_seen_at ASC, filename ASC")
+                 "random": "RANDOM()"}.get(o, "first_seen_at ASC, filename ASC")
     types = ",".join("?" * len(allow_types))
     fresh = ("(times_used = 0 AND NOT EXISTS "
              "(SELECT 1 FROM jobs j WHERE j.content_id = content.content_id))")
@@ -112,11 +118,20 @@ def pick_content(con, category, order, limit, allow_types, recycle_days=0,
         used = f"({fresh} OR (times_used > 0 AND last_used_at < ?))"
         params.append(cutoff)
     src = str(source or "both").strip().lower()
-    where_src = ""
+    # TikTok items are only picked while their link is still in the links file
+    live_tt = ("(substr(content_id,1,7)!='tiktok_' OR EXISTS (SELECT 1 FROM tiktok_sources "
+               "ts WHERE ts.content_id=content.content_id AND COALESCE(ts.in_file,1)=1))")
+    where_src = f"AND {live_tt} "
     if src == "tiktok":
-        where_src = "AND substr(content_id,1,7)='tiktok_' "
+        where_src += "AND substr(content_id,1,7)='tiktok_' "
+        # links-file order: top = newest, bottom = oldest
+        pos = ("(SELECT ts.position FROM tiktok_sources ts "
+               "WHERE ts.content_id=content.content_id)")
+        order_sql = {"oldest": f"{pos} DESC, first_seen_at ASC",
+                     "newest": f"{pos} ASC, first_seen_at DESC",
+                     "random": "RANDOM()"}.get(o, f"{pos} DESC")
     elif src == "drive":
-        where_src = "AND substr(content_id,1,7)!='tiktok_' "
+        where_src += "AND substr(content_id,1,7)!='tiktok_' "
     q = (f"SELECT * FROM content WHERE category_code=? AND state='READY' "
          f"AND content_type IN ({types}) AND {used} {where_src}"
          f"ORDER BY {order_sql} LIMIT ?")
