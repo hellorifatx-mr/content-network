@@ -18,7 +18,7 @@ TIKTOK LINKS update: videos can come from Google Drive OR from TikTok links
 import os, sys
 from collections import Counter, OrderedDict
 from datetime import timedelta
-from .lib import db, media as mediautil, sheets, schedule as sch, sources
+from .lib import db, media as mediautil, sheets, schedule as sch, sources, tiktok_source
 from .lib.captions import for_platform
 from .lib.util import (LOG, ApiError, idem_key, iso, now_utc, run_id,
                        setup_logging, dry_run)
@@ -208,6 +208,7 @@ def main() -> int:
                f"{stats['excluded']} accounts not used, {stats['bad_category']} categories "
                f"skipped, {stats['no_content']} slots without content")
     LOG.info(summary)
+    tiktok_source.export_status(con)          # data/export/tiktok/<category>.csv
     db.end_run(con, rid, "ok" if not stats["bad_category"] else "partial", summary)
     con.close()
     return 0

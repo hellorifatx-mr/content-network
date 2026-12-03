@@ -21,7 +21,7 @@ TIKTOK LINKS update: the video file comes from Drive or from a TikTok link
 import os, sys
 from collections import Counter, OrderedDict
 from datetime import timedelta
-from .lib import db, media as mediautil, sheets, staging, schedule as sch, sources
+from .lib import db, media as mediautil, sheets, staging, schedule as sch, sources, tiktok_source
 from .lib.captions import for_platform
 from .lib.util import (LOG, ApiError, dry_run, iso, now_utc, parse_iso, run_id,
                        setup_logging)
@@ -123,6 +123,7 @@ def main() -> int:
     summary = (f"publish: {tot['ok']} ok, {tot['fail']} failed, {tot['skip']} skipped, "
                f"{tot['left']} left for next run")
     LOG.info(summary)
+    tiktok_source.export_status(con)          # data/export/tiktok/<category>.csv
     db.end_run(con, rid, "ok" if tot["fail"] == 0 else "partial", summary)
     con.close()
     return 0
