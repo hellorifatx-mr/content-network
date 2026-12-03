@@ -503,6 +503,27 @@
       "notes": "",
       "content_source": "",
       "tiktok_caption_mode": ""
+    },
+    {
+      "category_code": "08-Problem-Solving-Ecommerce",
+      "display_name": "Handy Little Find",
+      "enabled": "TRUE",
+      "platforms": "facebook,instagram",
+      "posts_per_day": "3",
+      "post_hours": "14, 17, 24",
+      "window_start": "",
+      "window_end": "",
+      "timezone": "America/New_York",
+      "content_types": "video",
+      "pick_order": "newest",
+      "priority": "1",
+      "default_hashtags": "",
+      "default_caption": "",
+      "default_link": "",
+      "recycle_after_days": "3",
+      "notes": "",
+      "content_source": "tiktok",
+      "tiktok_caption_mode": "original"
     }
   ],
   "accounts": [
@@ -1513,6 +1534,48 @@
       "monetization": "not_eligible",
       "followers": "0",
       "notes": ""
+    },
+    {
+      "account_key": "08-Problem-Solving-Ecommerce.fb",
+      "category_code": "08-Problem-Solving-Ecommerce",
+      "platform": "facebook",
+      "brand_name": "Handy Little Find",
+      "handle": "Handy Little Find",
+      "login_email": "mrrifat242985@gmail.com",
+      "platform_id": "1477639988766028",
+      "parent_id": "",
+      "account_type": "creator",
+      "status": "active",
+      "api_status": "connected",
+      "token_ref": "META_SYSTEM_TOKEN",
+      "daily_cap": "5",
+      "created_date": "2026-12-04",
+      "twofa": "authenticator",
+      "recovery_ok": "yes",
+      "monetization": "not_eligible",
+      "followers": "0",
+      "notes": ""
+    },
+    {
+      "account_key": "08-Problem-Solving-Ecommerce.ig",
+      "category_code": "08-Problem-Solving-Ecommerce",
+      "platform": "instagram",
+      "brand_name": "Handy Little Find",
+      "handle": "@handylittlefind",
+      "login_email": "nishatuiux+handylittlefind@gmail.com",
+      "platform_id": "17841451369552979",
+      "parent_id": "1477639988766028",
+      "account_type": "creator",
+      "status": "active",
+      "api_status": "connected",
+      "token_ref": "META_SYSTEM_TOKEN",
+      "daily_cap": "5",
+      "created_date": "2026-12-04",
+      "twofa": "authenticator",
+      "recovery_ok": "yes",
+      "monetization": "not_eligible",
+      "followers": "0",
+      "notes": ""
     }
   ],
   "platform_specs": [
@@ -1577,6 +1640,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-03T23:02:21Z",
+  "loaded_at": "2026-12-03T23:23:16Z",
   "warnings": []
 }
