@@ -17,7 +17,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "50",
-      "notes": "Pilot category. Set enabled=TRUE only after Phase 15."
+      "notes": "Pilot category. Set enabled=TRUE only after Phase 15.",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "02-nature",
@@ -36,7 +38,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-songbd",
@@ -55,7 +59,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-cutevids",
@@ -74,7 +80,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-rich_lifestyle",
@@ -93,7 +101,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-quotes",
@@ -112,7 +122,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "02-quotes",
@@ -131,7 +143,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-media_shots",
@@ -150,7 +164,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-Personal-Finance",
@@ -169,7 +185,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "02-Personal-Finance",
@@ -188,7 +206,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "03-Personal-Finance",
@@ -207,7 +227,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "04-Personal-Finance",
@@ -226,7 +248,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "06-Personal-Finance",
@@ -245,7 +269,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-pera",
@@ -264,7 +290,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-rupa",
@@ -283,7 +311,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-mahi",
@@ -302,7 +332,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-esmitaesrat",
@@ -321,7 +353,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-sheikhmira",
@@ -340,7 +374,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "05-Problem-Solving-Ecommerce",
@@ -359,7 +395,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "02-motivation",
@@ -378,7 +416,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "150",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-ruthlee",
@@ -397,7 +437,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-lenapolanski",
@@ -416,7 +458,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "0",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "01-service-dev",
@@ -435,7 +479,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "69",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     },
     {
       "category_code": "02-service-dev",
@@ -454,7 +500,9 @@
       "default_caption": "",
       "default_link": "",
       "recycle_after_days": "35",
-      "notes": ""
+      "notes": "",
+      "content_source": "",
+      "tiktok_caption_mode": ""
     }
   ],
   "accounts": [
@@ -1529,6 +1577,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-03T17:23:36Z",
+  "loaded_at": "2026-12-03T18:02:37Z",
   "warnings": []
 }
