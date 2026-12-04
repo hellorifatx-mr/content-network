@@ -9,9 +9,13 @@ difference is WHERE the video file comes from at post time:
 
 v2 (Page 21):
 - CSV position decides order (top = newest, bottom = oldest), refreshed every import.
-- Source quality is enforced: only tikwm's HD (original upload) file is used. If it
-  is not available right now, the post waits and retries instead of using a
-  smaller copy (category column tiktok_quality = any allows the smaller copy).
+- v3 (Page 22): ORIGINAL quality comes from tikwm's "Original Downloader"
+  (task API: /api/video/task/submit -> /api/video/task/result). tikwm's normal
+  'hdplay' is only TikTok's own 1080p re-encode since May 2025 (~5 MB instead of
+  ~80 MB). Category column tiktok_quality:
+      original (default) = original file only; if not ready, wait + retry
+      hd                 = original first, else tikwm HD (1080p re-encode)
+      any                = original, else HD, else SD
 - Every download is measured with ffprobe (resolution, codec, bitrate, MB) and
   compared with the size tikwm says the original has. Saved per post.
 - A status file per category is written to data/export/tiktok/<category>.csv.
@@ -147,6 +151,64 @@ def resolve(url: str) -> dict:
     raise last or ApiError(503, "tikwm failed", "tt.resolve")
 
 
+
+TASK_SUBMIT = HOST + "/api/video/task/submit"
+TASK_RESULT = HOST + "/api/video/task/result"
+
+
+def _paced(method, url, **kw):
+    """Every tikwm call goes through here: max ~1 request/second, shared by threads."""
+    with _lock:
+        wait = _last_call[0] + MIN_GAP_S - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
+    return requests.request(method, url, headers=UA, timeout=60, **kw)
+
+
+def original(url: str, max_wait_s: int = 240) -> dict:
+    """tikwm Original Downloader: returns {"url", "size"} of the creator's original
+    upload. Raises ApiError 503 (try later) or 404 (video gone)."""
+    task_id, last = None, ""
+    for attempt in range(4):
+        try:
+            r = _paced("POST", TASK_SUBMIT, data={"url": url, "web": 1})
+            j = r.json()
+        except (requests.RequestException, ValueError) as e:
+            time.sleep(3 + 3 * attempt)
+            last = str(e)
+            continue
+        if j.get("code") == 0 and (j.get("data") or {}).get("task_id"):
+            task_id = j["data"]["task_id"]
+            break
+        last = str(j.get("msg") or "")
+        if "limit" in last.lower():
+            time.sleep(2 + 2 * attempt)
+            continue
+        time.sleep(3 + 3 * attempt)
+    if not task_id:
+        raise ApiError(503, f"original downloader would not accept the task: {last}",
+                       "tt.original.submit")
+    deadline = time.time() + max_wait_s
+    msg = ""
+    while time.time() < deadline:
+        time.sleep(3)
+        try:
+            j = _paced("GET", TASK_RESULT, params={"task_id": task_id}).json()
+        except (requests.RequestException, ValueError):
+            continue
+        d = j.get("data") or {}
+        det = d.get("detail") or {}
+        if j.get("code") == 0 and d.get("status") == 2 and det.get("download_url"):
+            return {"url": _abs(det["download_url"]), "size": int(det.get("size") or 0),
+                    "duration": det.get("duration") or 0}
+        msg = str(d.get("msg") or j.get("msg") or "")
+        if d.get("status") in (3, -1) or (j.get("code") not in (0, None) and
+                                          "limit" not in msg.lower()):
+            raise ApiError(503, f"original downloader failed: {msg or d}", "tt.original")
+    raise ApiError(503, f"original file not ready after {max_wait_s}s {msg}",
+                   "tt.original.wait")
+
 def _stream(url, dest: pathlib.Path):
     part = dest.with_name(dest.name + ".part")
     part.unlink(missing_ok=True)
@@ -201,6 +263,42 @@ def _category_setting(category_code, key, default):
     return default
 
 
+IG_MAX_WIDTH = 1920            # Instagram Reels limits (Meta docs)
+IG_MAX_KBPS = 25000
+IG_MAX_BYTES = 300 * 1024 * 1024
+
+
+def _job_platform(con, tag):
+    if str(tag).isdigit():
+        r = con.execute("SELECT platform FROM jobs WHERE job_id=?", (int(tag),)).fetchone()
+        return r[0] if r else None
+    return None
+
+
+def _fit_for_instagram(path: pathlib.Path, m: dict):
+    """Only if the original is ABOVE Instagram's hard limits (wider than 1920 px,
+    over 25 Mbps or over 300 MB): make one high-quality copy that fits, so Instagram
+    accepts it at all. Facebook always gets the untouched original."""
+    too_big = (m["width"] > IG_MAX_WIDTH or m["bitrate_kbps"] > IG_MAX_KBPS
+               or path.stat().st_size > IG_MAX_BYTES)
+    if not too_big:
+        return path, False
+    out = path.with_name(path.stem + "-ig.mp4")
+    vf = "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2:flags=lanczos"
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(path), "-vf", vf, "-c:v", "libx264",
+           "-preset", "medium", "-crf", "17", "-maxrate", "20M", "-bufsize", "40M",
+           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+           str(out)]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
+    if r.returncode != 0 or not out.exists():
+        LOG.warning("could not fit original for Instagram (%s) - uploading as-is",
+                    (r.stderr or "")[-300:])
+        return path, False
+    path.unlink(missing_ok=True)
+    out.replace(path)
+    return path, True
+
+
 def download_video(con, item, tag="") -> pathlib.Path:
     """Fresh download for one post. tikwm links expire, so we always ask again."""
     ensure_table(con)
@@ -208,50 +306,66 @@ def download_video(con, item, tag="") -> pathlib.Path:
                       (item["content_id"],)).fetchone()
     if not row:
         raise ApiError(404, f"no TikTok link stored for {item['content_id']}", "tt.download")
-    info = resolve(row[0])
+    url = row[0]
     TMP.mkdir(exist_ok=True)
     dest = TMP / f"{item['content_id']}-{tag}.mp4"
-    strict = _category_setting(item.get("category_code"), "tiktok_quality", "source") != "any"
+    mode = _category_setting(item.get("category_code"), "tiktok_quality", "original")
+    if mode in ("source", "", "orig"):
+        mode = "original"
+    errors = []
 
+    # 1) the creator's ORIGINAL upload (tikwm Original Downloader)
+    try:
+        o = original(url)
+        _stream(o["url"], dest)
+        got = dest.stat().st_size
+        if o["size"] and got < 0.5 * o["size"]:
+            raise ApiError(503, f"original cut off: {got} of {o['size']} bytes",
+                           "tt.original.size")
+        return _finish(con, item, tag, dest, "ORIGINAL", "ORIGINAL", o["size"])
+    except (ApiError, requests.RequestException) as e:
+        errors.append(f"original: {str(e)[:160]}")
+        LOG.warning("TikTok %s: original file not available (%s)", item["content_id"], e)
+        dest.unlink(missing_ok=True)
+    if mode == "original":
+        raise ApiError(503, "ORIGINAL quality not available right now - waiting and "
+                            "retrying instead of posting a re-encoded copy. "
+                            + " | ".join(errors), "tt.download.original")
+
+    # 2) fallbacks, only if the category allows them
+    info = resolve(url)
     plan = []
     if info["hd_url"]:
-        plan.append(("HD", info["hd_url"], info["hd_size"]))
-    if info["sd_url"] and (not strict or not info["hd_url"]):
-        # strict: the smaller copy is only used when TikTok has no HD version at all
-        plan.append(("SD", info["sd_url"], info["sd_size"]))
-    errors = []
-    for rendition, u, expected in plan:
+        plan.append(("HD", info["hd_url"], info["hd_size"], "HD 1080p (TikTok re-encode)"))
+    if mode == "any" and info["sd_url"]:
+        plan.append(("SD", info["sd_url"], info["sd_size"], "SD (TikTok re-encode)"))
+    for rendition, u, expected, label in plan:
         try:
             _stream(u, dest)
+            return _finish(con, item, tag, dest, rendition, label, expected)
         except (ApiError, requests.RequestException) as e:
             errors.append(f"{rendition}: {str(e)[:120]}")
-            LOG.warning("TikTok %s: %s link failed (%s)", info["video_id"], rendition, e)
-            continue
-        got = dest.stat().st_size
-        if expected and got < 0.5 * expected:          # clearly cut off / wrong file
-            errors.append(f"{rendition}: got {got} bytes, original is {expected}")
             dest.unlink(missing_ok=True)
-            continue
-        m = measure(dest)
-        if rendition == "HD":
-            quality = "SOURCE"
-        elif not info["hd_url"]:
-            quality = "SOURCE (TikTok has no HD copy)"
-        else:
-            quality = "STANDARD (HD unavailable)"
-        if expected and abs(got - expected) > 0.05 * expected:
-            quality += f" (size {got / 1e6:.1f}MB vs TikTok {expected / 1e6:.1f}MB)"
-        _log_download(con, item["content_id"], tag, rendition, quality, got,
-                      info["hd_size"], m)
-        LOG.info("downloaded TikTok %s: %s %sx%s %s %skbps %.1fMB", info["video_id"],
-                 quality, m["width"], m["height"], m["codec"], m["bitrate_kbps"], got / 1e6)
-        return dest
-    if strict and info["hd_url"]:
-        raise ApiError(503, "source-quality (HD) file not available right now - will "
-                            "retry later instead of posting a smaller copy. "
-                            + " | ".join(errors), "tt.download.hd")
     raise ApiError(503, "could not download the TikTok video: " + " | ".join(errors),
                    "tt.download")
+
+
+def _finish(con, item, tag, dest, rendition, label, expected):
+    got = dest.stat().st_size
+    m = measure(dest)
+    quality = label
+    if expected and abs(got - expected) > 0.05 * expected:
+        quality += f" (size {got / 1e6:.1f}MB vs tikwm {expected / 1e6:.1f}MB)"
+    if _job_platform(con, tag) == "instagram":
+        dest, changed = _fit_for_instagram(dest, m)
+        if changed:
+            m2 = measure(dest)
+            quality += (f" -> fitted to Instagram limits {m2['width']}x{m2['height']} "
+                        f"{m2['bitrate_kbps']}kbps")
+    _log_download(con, item["content_id"], tag, rendition, quality, got, expected, m)
+    LOG.info("downloaded TikTok %s: %s %sx%s %s %skbps %.1fMB", item["content_id"], quality,
+             m["width"], m["height"], m["codec"], m["bitrate_kbps"], got / 1e6)
+    return dest
 
 
 def _log_download(con, content_id, tag, rendition, quality, got, hd_bytes, m):
