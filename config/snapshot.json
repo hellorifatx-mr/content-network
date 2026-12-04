@@ -509,8 +509,8 @@
       "display_name": "Handy Little Find",
       "enabled": "TRUE",
       "platforms": "facebook,instagram",
-      "posts_per_day": "3",
-      "post_hours": "14, 17, 24",
+      "posts_per_day": "4",
+      "post_hours": "12, 14, 17, 24",
       "window_start": "",
       "window_end": "",
       "timezone": "America/New_York",
@@ -1640,6 +1640,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-04T06:08:42Z",
+  "loaded_at": "2026-12-04T07:02:37Z",
   "warnings": []
 }
