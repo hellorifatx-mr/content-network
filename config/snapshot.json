@@ -857,7 +857,7 @@
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
       "created_date": "2026-10-08",
-      "twofa": "none",
+      "twofa": "authenticator",
       "recovery_ok": "no",
       "monetization": "not_eligible",
       "followers": "1500",
@@ -878,7 +878,7 @@
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
       "created_date": "2026-10-09",
-      "twofa": "none",
+      "twofa": "authenticator",
       "recovery_ok": "no",
       "monetization": "not_eligible",
       "followers": "1600",
@@ -1703,6 +1703,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-05T10:02:21Z",
+  "loaded_at": "2026-12-05T11:02:29Z",
   "warnings": []
 }
