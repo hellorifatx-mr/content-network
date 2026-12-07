@@ -284,7 +284,7 @@
       "window_end": "",
       "timezone": "Asia/Dhaka",
       "content_types": "video",
-      "pick_order": "oldest",
+      "pick_order": "newest",
       "priority": "1",
       "default_hashtags": "",
       "default_caption": "",
@@ -347,7 +347,7 @@
       "window_end": "",
       "timezone": "Asia/Dhaka",
       "content_types": "video",
-      "pick_order": "oldest",
+      "pick_order": "newest",
       "priority": "1",
       "default_hashtags": "",
       "default_caption": "",
@@ -536,7 +536,7 @@
       "window_end": "",
       "timezone": "Asia/Dhaka",
       "content_types": "video",
-      "pick_order": "oldest",
+      "pick_order": "newest",
       "priority": "1",
       "default_hashtags": "",
       "default_caption": "",
@@ -2144,6 +2144,6 @@
       "mode": "off"
     }
   ],
-  "loaded_at": "2026-12-07T08:02:26Z",
+  "loaded_at": "2026-12-07T09:02:29Z",
   "warnings": []
 }
