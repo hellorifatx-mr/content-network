@@ -5,3 +5,8 @@ google-auth-oauthlib==1.2.1
 boto3==1.35.36
 python-dateutil==2.9.0.post0
 tzdata==2024.2
+# Page 23/24 - backup TikTok sources, photo handling
+yt-dlp[default,curl-cffi]>=2025.1.15
+gallery-dl>=1.28.0
+Pillow>=11.0.0
+pillow-heif>=0.18.0
