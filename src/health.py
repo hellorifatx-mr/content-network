@@ -13,19 +13,27 @@ GRAPH = "https://graph.facebook.com/v21.0"
 SIZE_WARN_MB, SIZE_FAIL_MB = 60, 85
 
 
+def _show(text):
+    """The repo is public: page names, @usernames and board names are left out of the report.
+    Set the variable HEALTH_SHOW_NAMES to true (Settings > Variables) to see them again."""
+    if os.environ.get("HEALTH_SHOW_NAMES", "").strip().lower() == "true":
+        return f"({text})" if text else ""
+    return ""
+
+
 def check_facebook(a):
     from .publishers import facebook
     tok = facebook.page_token(a["platform_id"])
     j = http("GET", f"{GRAPH}/{a['platform_id']}", params={"fields": "name", "access_token": tok},
              where="health.fb").json()
-    return "OK", f"page '{j.get('name')}'"
+    return "OK", f"page OK {_show(j.get('name'))}".strip()
 
 
 def check_instagram(a):
     j = http("GET", f"{GRAPH}/{a['platform_id']}",
              params={"fields": "username", "access_token": os.environ["META_SYSTEM_TOKEN"]},
              where="health.ig").json()
-    return "OK", f"@{j.get('username')}"
+    return "OK", f"account OK {_show('@' + str(j.get('username')))}".strip()
 
 
 def check_youtube(a):
@@ -53,7 +61,7 @@ def check_pinterest(a, boards_out):
              where="health.pin").json()
     items = j.get("items", [])
     for b in items:
-        boards_out.append([vault.key_of(a), b.get("id"), b.get("name")])
+        boards_out.append([vault.key_of(a), b.get("id"), _show(b.get("name")) or "(hidden)"])
     ids = {b.get("id") for b in items}
     tier = os.environ.get("PINTEREST_TIER", "standard")
     if str(a["platform_id"]) not in ids:
@@ -134,7 +142,7 @@ def main() -> int:
                 pass
         status = (r.get("status") or "").lower()
         rows.append([f"login:{key}", r.get("platform", ""), "", "OK" if status == "connected" else "PROBLEM",
-                     f"status={status or '-'} {left} {r.get('info', '')}".strip()])
+                     f"status={status or '-'} {left} {_show(r.get('info', ''))}".strip()])
     # system
     p = db.DB_PATH
     mb = p.stat().st_size / 1e6 if p.exists() else 0
