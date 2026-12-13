@@ -28,6 +28,9 @@ v4 (Page 23):
                            (yt-dlp, then tikwm HD, then SD)
       original_only      = never compromise (the old strict behaviour)
       hd / any           = as before, now with yt-dlp as an extra source
+v5 (Page 24.3):
+      normal             = NEVER ask for the original. Free sources only: tikwm HD,
+                           TikTok's own page, yt-dlp, then tikwm SD. No waiting.
 - every download gets a SHA-256 fingerprint and the name of the source that served it
 - PHOTO posts (1 image = image, 2+ = carousel) are downloaded by lib/tiktok_photos.py
 """
@@ -355,6 +358,8 @@ def _mode_of(category_code):
         mode = "original"
     if mode in ("strict", "original-only", "originalonly", "only_original"):
         mode = "original_only"
+    if mode in ("normal", "standard", "regular", "normal_quality", "hd_only", "hd-only"):
+        mode = "normal"
     return mode
 
 
@@ -365,10 +370,90 @@ def _attempt_of(con, tag):
     return 1
 
 
+# ------------------------------------------------------------------ Normal mode (free sources only)
+def _looks_like_mp4(path: pathlib.Path) -> bool:
+    try:
+        with open(path, "rb") as fh:
+            return b"ftyp" in fh.read(16)[:12]
+    except OSError:
+        return False
+
+
+def _page_download(url, dest: pathlib.Path):
+    """Free step: the video address TikTok puts inside its own public web page.
+    Highest bitrate first, no watermarked 'download' address. Needs no account or key.
+    TikTok sometimes shows a challenge page instead of the video data - then this step
+    simply fails and the next one runs."""
+    try:
+        item = alt._page_item(alt.final_url(url))
+    except requests.RequestException as e:
+        raise ApiError(503, f"TikTok page not reachable: {str(e)[:100]}", "tt.page")
+    v = (item or {}).get("video") or {}
+    cands = []
+    for b in sorted(v.get("bitrateInfo") or [], key=lambda x: x.get("Bitrate") or 0, reverse=True):
+        for u in ((b.get("PlayAddr") or {}).get("UrlList") or [])[:2]:
+            if isinstance(u, str) and u.startswith("http") and u not in cands:
+                cands.append(u)
+    u = v.get("playAddr")
+    if isinstance(u, str) and u.startswith("http") and u not in cands:
+        cands.append(u)
+    if not cands:
+        raise ApiError(503, "TikTok page gave no video address (challenge page?)", "tt.page")
+    errs = []
+    for u in cands[:4]:
+        try:
+            _stream(u, dest)
+            if not _looks_like_mp4(dest):
+                raise ApiError(503, "file is not an MP4", "tt.page")
+            return 0
+        except (ApiError, requests.RequestException) as e:
+            errs.append(str(e)[:70])
+            dest.unlink(missing_ok=True)
+    raise ApiError(503, "no TikTok page address worked: " + " | ".join(errs[:3]), "tt.page")
+
+
+def _fetch_normal(url, dest: pathlib.Path, errors):
+    """tiktok_quality = normal. Never asks for the original. FREE sources only, in order
+    (the first that works wins):
+       1) tikwm HD         TikTok's normal public 1080p copy
+       2) TikTok page      the address inside TikTok's own public page (no account, no key)
+       3) yt-dlp           straight from TikTok (needs curl_cffi + a fresh build)
+       4) tikwm SD         lowest quality, last resort
+    Every failure reason is kept and shown if all four fail."""
+    info = None
+    try:
+        info = resolve(url)
+    except ApiError as e:
+        errors.append(f"tikwm details: {str(e)[:120]}")
+    steps = []
+    if info and info.get("hd_url"):
+        steps.append(("HD", "NORMAL: HD 1080p (TikTok public copy via tikwm, tiktok_quality=normal)",
+                      "tikwm hd", lambda: (_stream(info["hd_url"], dest), info["hd_size"])[1]))
+    steps.append(("HD", "NORMAL: public copy from TikTok's own page (tiktok_quality=normal)",
+                  "tiktok page", lambda: _page_download(url, dest)))
+    steps.append(("BEST", "NORMAL: best available via yt-dlp (tiktok_quality=normal)",
+                  "yt-dlp", lambda: (alt.ytdlp_download(alt.final_url(url), dest), 0)[1]))
+    if info and info.get("sd_url"):
+        steps.append(("SD", "NORMAL: SD (all better copies failed, tiktok_quality=normal)",
+                      "tikwm sd", lambda: (_stream(info["sd_url"], dest), info["sd_size"])[1]))
+    for rendition, label, provider, run in steps:
+        try:
+            expected = run()
+            return dest, rendition, label, expected, provider
+        except (ApiError, requests.RequestException) as e:
+            errors.append(f"{provider}: {str(e)[:140]}")
+            LOG.warning("normal mode: %s failed (%s)", provider, str(e)[:140])
+            dest.unlink(missing_ok=True)
+    raise ApiError(503, "could not download the TikTok video from any source: "
+                   + " | ".join(errors), "tt.download")
+
+
 def fetch_video(url, dest: pathlib.Path, mode="original", attempt=1):
     """The download chain. No ledger access, so the verify tool can use it too.
     Returns (path, rendition, label, expected_bytes, provider)."""
     errors = []
+    if mode == "normal":
+        return _fetch_normal(url, dest, errors)
     # 1) the creator's ORIGINAL upload (tikwm Original Downloader)
     try:
         o = original(url)
