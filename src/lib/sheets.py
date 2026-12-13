@@ -18,7 +18,7 @@ LAST_COL = "AZ"
 # YOUR records only (the code never reads them), so they are left out of the saved copy.
 PRIVATE_COLUMNS = {
     "accounts": {"login_email", "twofa", "recovery_ok", "monetization", "followers",
-                 "created_date", "notes"},
+                 "created_date", "notes", "handle", "parent_id", "account_type"},
     "categories": {"notes"},
 }
 
