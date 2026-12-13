@@ -1,0 +1,52 @@
+name: maintain
+
+on:
+  schedule:
+    - cron: "10 4 * * 0"         # Sundays: archive old logs + compact the ledger
+    - cron: "40 3 * * *"         # every day: backup copy of the ledger to R2
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "run = clean up + compact | backup = copy the ledger to R2"
+        type: choice
+        options: [run, backup]
+        default: run
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ledger
+  cancel-in-progress: false
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Load the ledger
+        run: bash scripts/ledger.sh load
+      - name: Work out what to do
+        id: task
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT: ${{ inputs.task }}
+        run: |
+          if [ "$SCHEDULE" = "40 3 * * *" ]; then echo "t=backup" >> "$GITHUB_OUTPUT";
+          elif [ -n "$INPUT" ]; then echo "t=$INPUT" >> "$GITHUB_OUTPUT";
+          else echo "t=run" >> "$GITHUB_OUTPUT"; fi
+      - name: Maintain
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ vars.R2_PUBLIC_BASE }}
+        run: python -m src.maintain ${{ steps.task.outputs.t }}
+      - name: Save the ledger
+        if: ${{ steps.task.outputs.t == 'run' }}
+        run: bash scripts/ledger.sh save "state: maintain ${GITHUB_RUN_ID}"

@@ -2,7 +2,7 @@ name: plan
 
 on:
   schedule:
-    - cron: "23 17 * * *"        # 17:23 UTC = 23:23 in Asia/Dhaka, plans tomorrow
+    - cron: "23 17 * * *"       # 17:23 UTC = 23:23 in Asia/Dhaka, plans tomorrow
     - cron: "23 5 * * *"
   workflow_dispatch:
     inputs:
@@ -29,6 +29,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Load the ledger
+        run: bash scripts/ledger.sh load
       - name: Build tomorrow's plan
         env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
@@ -38,19 +40,14 @@ jobs:
           GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
           YOUTUBE_TOKENS_JSON: ${{ secrets.YOUTUBE_TOKENS_JSON }}
+          # a second Google Cloud project (only if you ever need one): add its two
+          # secrets and un-comment the next two lines (NAME = the project name you
+          # wrote in the 'project' column of the tokens tab)
+          # GOOGLE_OAUTH_CLIENT_ID_NAME: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID_NAME }}
+          # GOOGLE_OAUTH_CLIENT_SECRET_NAME: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET_NAME }}
+          PINTEREST_TIER: ${{ vars.PINTEREST_TIER }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: python -m src.plan
       - name: Save the ledger
         if: always()
-        run: |
-          git config user.name  "content-network-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add data/ config/
-          if git diff --staged --quiet; then
-            echo "no ledger changes"
-          else
-            git commit -m "state: plan ${GITHUB_RUN_ID}"
-            for i in 1 2 3; do
-              git pull --rebase --autostash && git push && break || sleep 10
-            done
-          fi
+        run: bash scripts/ledger.sh save "state: plan ${GITHUB_RUN_ID}"

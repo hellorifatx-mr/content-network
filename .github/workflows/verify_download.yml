@@ -1,0 +1,38 @@
+name: verify_download
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "One TikTok link (video or photo post)"
+        required: true
+      compare:
+        description: "Also download the best non-original copy to compare? (yes/no)"
+        default: "yes"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Make sure ffprobe exists
+        run: which ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Download and measure
+        env:
+          LINK: ${{ inputs.url }}
+          COMPARE: ${{ inputs.compare }}
+        run: python -m src.verify_download --url "$LINK" --compare "$COMPARE"
+      - name: Keep the files for you to download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: download-proof
+          path: verify_output/
+          retention-days: 7

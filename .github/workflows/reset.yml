@@ -1,0 +1,61 @@
+name: reset
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview = show what would change | reset | only_failed | undo | list"
+        type: choice
+        options: [preview, reset, only_failed, undo, list]
+        default: preview
+      category:
+        description: "category_code to reset (exactly as in the Cockpit)"
+        default: ""
+      account:
+        description: "OPTIONAL account_key - fill it to reset ONLY this account"
+        default: ""
+      reset_id:
+        description: "only for undo: the reset id printed by the reset (R2026...)"
+        default: ""
+      confirm:
+        description: "type RESET to really change something (preview/list need nothing)"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ledger
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Load the ledger
+        run: bash scripts/ledger.sh load
+      - name: Reset
+        env:
+          MODE: ${{ inputs.mode }}
+          CATEGORY: ${{ inputs.category }}
+          ACCOUNT: ${{ inputs.account }}
+          RESET_ID: ${{ inputs.reset_id }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          APPLY=""
+          if [ "$CONFIRM" = "RESET" ]; then APPLY="--apply"; fi
+          case "$MODE" in
+            list)        python -m src.reset --list ;;
+            undo)        python -m src.reset --undo "$RESET_ID" $APPLY ;;
+            only_failed) python -m src.reset --category "$CATEGORY" --account "$ACCOUNT" --only-failed $APPLY ;;
+            reset)       python -m src.reset --category "$CATEGORY" --account "$ACCOUNT" $APPLY ;;
+            *)           python -m src.reset --category "$CATEGORY" --account "$ACCOUNT" ;;
+          esac
+      - name: Save the ledger
+        if: success()
+        run: bash scripts/ledger.sh save "state: reset ${GITHUB_RUN_ID}"

@@ -1,0 +1,49 @@
+name: migrate_ledger
+
+on:
+  workflow_dispatch:
+    inputs:
+      direction:
+        description: "to_branch = ledger leaves main (repo stops growing) | back = return it to main"
+        type: choice
+        options: [to_branch, back]
+        default: to_branch
+      confirm:
+        description: "type MIGRATE to do it"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ledger                  # nothing else can write the ledger while this runs
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Stop here unless you typed MIGRATE
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "MIGRATE" ]; then echo "Type MIGRATE in the confirm box to do this."; exit 1; fi
+      - name: Backup first (R2)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ vars.R2_PUBLIC_BASE }}
+        run: |
+          if [ "${{ inputs.direction }}" = "to_branch" ]; then python -m src.maintain backup; fi
+      - name: Move the ledger
+        env:
+          DIRECTION: ${{ inputs.direction }}
+        run: |
+          if [ "$DIRECTION" = "to_branch" ]; then bash scripts/ledger.sh to-branch; else bash scripts/ledger.sh to-main; fi

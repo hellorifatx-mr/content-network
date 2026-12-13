@@ -14,11 +14,11 @@ on:
         default: "40"
 
 permissions:
-  contents: write                 # needed to commit the ledger back
+  contents: write                # needed to save the ledger
 
 concurrency:
-  group: ledger                   # ONE writer at a time, across all workflows
-  cancel-in-progress: false       # queue, never cancel a run mid-publish
+  group: ledger                  # ONE writer at a time, across all workflows
+  cancel-in-progress: false      # queue, never cancel a run mid-publish
 
 jobs:
   publish:
@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Load the ledger
+        run: bash scripts/ledger.sh load
+
       - name: Publish due jobs
         env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
@@ -49,6 +52,9 @@ jobs:
           GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
           YOUTUBE_TOKENS_JSON: ${{ secrets.YOUTUBE_TOKENS_JSON }}
+          # a second Google Cloud project (only if you ever need one) - see plan.yml
+          # GOOGLE_OAUTH_CLIENT_ID_NAME: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID_NAME }}
+          # GOOGLE_OAUTH_CLIENT_SECRET_NAME: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET_NAME }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -60,16 +66,5 @@ jobs:
         run: python -m src.publish
 
       - name: Save the ledger
-        if: always()                       # commit state even if publishing failed
-        run: |
-          git config user.name  "content-network-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add data/ config/
-          if git diff --staged --quiet; then
-            echo "no ledger changes"
-          else
-            git commit -m "state: publish run ${GITHUB_RUN_ID}"
-            for i in 1 2 3; do
-              git pull --rebase --autostash && git push && break || sleep 10
-            done
-          fi
+        if: always()             # save state even if publishing failed
+        run: bash scripts/ledger.sh save "state: publish run ${GITHUB_RUN_ID}"

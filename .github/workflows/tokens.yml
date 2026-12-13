@@ -2,8 +2,12 @@ name: tokens
 
 on:
   schedule:
-    - cron: "15 3 * * 1"         # Mondays 03:15 UTC
+    - cron: "15 3 * * *"         # every day 03:15 UTC (renews only what is close to expiring)
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Renew every Pinterest login now (yes/no)"
+        default: "no"
 
 jobs:
   rotate:
@@ -16,21 +20,33 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Refresh tokens
+      - name: Connect and renew logins
         env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
           META_SYSTEM_TOKEN: ${{ secrets.META_SYSTEM_TOKEN }}
           PINTEREST_APP_ID: ${{ secrets.PINTEREST_APP_ID }}
           PINTEREST_APP_SECRET: ${{ secrets.PINTEREST_APP_SECRET }}
           PINTEREST_REFRESH_TOKEN: ${{ secrets.PINTEREST_REFRESH_TOKEN }}
-        run: python -m src.refresh_tokens
+          PINTEREST_TIER: ${{ vars.PINTEREST_TIER }}
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          # a second Google Cloud project (only if you ever need one) - see plan.yml
+          # GOOGLE_OAUTH_CLIENT_ID_NAME: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID_NAME }}
+          # GOOGLE_OAUTH_CLIENT_SECRET_NAME: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET_NAME }}
+          CONNECT_REDIRECT_URI: ${{ vars.CONNECT_REDIRECT_URI }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE" = "yes" ]; then python -m src.refresh_tokens --force; else python -m src.refresh_tokens; fi
 
-      # Needs the REPO_PAT secret (fine-grained PAT, Secrets read+write, this repo only).
-      # No PAT? Delete this step and paste the new tokens by hand every ~8 weeks.
-      - name: Store the rotated tokens back into Secrets
+      # Only for the OLD single-account Pinterest setup. Needs the REPO_PAT secret.
+      # Not needed once your Pinterest accounts are in the 'tokens' tab.
+      - name: Store the old-style rotated tokens back into Secrets
+        if: ${{ hashFiles('new_tokens.txt') != '' }}
         env:
           GH_TOKEN: ${{ secrets.REPO_PAT }}
         run: |
           set -a; source new_tokens.txt; set +a
-          gh secret set PINTEREST_ACCESS_TOKEN  --body "$PINTEREST_ACCESS_TOKEN"  --repo "$GITHUB_REPOSITORY"
-          gh secret set PINTEREST_REFRESH_TOKEN --body "$PINTEREST_REFRESH_TOKEN" --repo "$GITHUB_REPOSITORY"
+          gh secret set PINTEREST_ACCESS_TOKEN --body "$PINTEREST_ACCESS_TOKEN" --repo "$GITHUB_REPOSITORY" || true
+          gh secret set PINTEREST_REFRESH_TOKEN --body "$PINTEREST_REFRESH_TOKEN" --repo "$GITHUB_REPOSITORY" || true
           rm -f new_tokens.txt
