@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect an account</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1b1b1b}
+  h1{font-size:1.5rem} .card{border:1px solid #ddd;border-radius:10px;padding:18px;margin:16px 0}
+  button{font-size:1rem;padding:12px 18px;border:0;border-radius:8px;background:#0b57d0;color:#fff;cursor:pointer;margin:4px 6px 4px 0}
+  button.pin{background:#bd081c} button.copy{background:#188038}
+  code,.code{background:#f3f3f3;padding:2px 6px;border-radius:5px}
+  .code{display:block;word-break:break-all;padding:12px;font-size:.95rem;margin:10px 0}
+  .warn{background:#fff4e5;border:1px solid #f0c36d;padding:10px;border-radius:8px}
+  select{font-size:1rem;padding:8px}
+</style>
+</head>
+<body>
+<h1>Connect an account</h1>
+
+<div id="setup" class="warn" style="display:none">
+  First-time setup: open <code>docs/connect.html</code> on GitHub and write your two public
+  app ids into the lines marked EDIT HERE (they are not secret). Then reload this page.
+</div>
+
+<div id="start">
+  <div class="card">
+    <h3>YouTube channel</h3>
+    <p>On the next screen choose the Google account, then <b>pick the channel</b> you want to connect.</p>
+    <p>Google project: <select id="proj"></select></p>
+    <button onclick="goYouTube()">Connect a YouTube channel</button>
+  </div>
+  <div class="card">
+    <h3>Pinterest account</h3>
+    <p>Log in to the Pinterest account you want to connect and click Allow.</p>
+    <button class="pin" onclick="goPinterest()">Connect a Pinterest account</button>
+  </div>
+</div>
+
+<div id="done" style="display:none" class="card">
+  <h3 id="doneTitle">Your one-time code</h3>
+  <div class="code" id="code"></div>
+  <button class="copy" onclick="copyCode()">Copy the code</button>
+  <ol>
+    <li>Open your Cockpit sheet, tab <b>tokens</b>.</li>
+    <li>Add a row: <code>token_key</code> = a short name you choose, <code>platform</code> = <b id="plat"></b>,
+        and paste the code into <code>auth_code</code>.</li>
+    <li>In GitHub: Actions &rarr; <b>tokens</b> &rarr; Run workflow. Wait for it to turn green.</li>
+    <li>In the <b>accounts</b> tab, write <code id="ref"></code> in that account's <code>token_ref</code> cell.</li>
+  </ol>
+  <p>The code works once and expires in a few minutes. It is useless without your app secret.</p>
+</div>
+<div id="err" class="warn" style="display:none"></div>
+
+<script>
+// ===== EDIT HERE: your PUBLIC app ids (not secrets) ==================================
+// Google: one entry per Google Cloud project. "default" is the first one.
+const GOOGLE_CLIENTS = { "default": "PASTE-YOUR-GOOGLE-WEB-CLIENT-ID.apps.googleusercontent.com" };
+const PINTEREST_APP_ID = "PASTE-YOUR-PINTEREST-APP-ID";
+// ====================================================================================
+
+const REDIRECT = location.origin + location.pathname;
+const q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+
+for (const k of Object.keys(GOOGLE_CLIENTS)) {
+  const o = document.createElement("option"); o.value = k; o.textContent = k; $("proj").appendChild(o);
+}
+if (Object.values(GOOGLE_CLIENTS).some(v => v.startsWith("PASTE")) || PINTEREST_APP_ID.startsWith("PASTE")) {
+  $("setup").style.display = "block";
+}
+
+function goYouTube() {
+  const proj = $("proj").value;
+  const p = new URLSearchParams({
+    client_id: GOOGLE_CLIENTS[proj], redirect_uri: REDIRECT, response_type: "code",
+    scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
+    access_type: "offline", prompt: "consent select_account", state: "yt:" + proj });
+  location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + p;
+}
+function goPinterest() {
+  const p = new URLSearchParams({
+    client_id: PINTEREST_APP_ID, redirect_uri: REDIRECT, response_type: "code",
+    scope: "boards:read,pins:read,pins:write,user_accounts:read", state: "pin:default" });
+  location.href = "https://www.pinterest.com/oauth/?" + p;
+}
+function copyCode() { navigator.clipboard.writeText($("code").textContent); }
+
+if (q.get("error")) {
+  $("err").style.display = "block";
+  $("err").textContent = "The login was cancelled or refused: " + q.get("error");
+} else if (q.get("code")) {
+  const st = (q.get("state") || "").split(":");
+  $("start").style.display = "none"; $("done").style.display = "block";
+  $("code").textContent = q.get("code");
+  const isYt = st[0] === "yt";
+  $("plat").textContent = isYt ? "youtube" : "pinterest";
+  $("ref").textContent = (isYt ? "YOUTUBE:" : "PINTEREST:") + "<your token_key>";
+  $("doneTitle").textContent = (isYt ? "YouTube" : "Pinterest") + " code (project: " + (st[1] || "default") + ")";
+  if (isYt && st[1] && st[1] !== "default") $("doneTitle").textContent += " - write " + st[1] + " in the project column";
+}
+</script>
+</body>
+</html>
