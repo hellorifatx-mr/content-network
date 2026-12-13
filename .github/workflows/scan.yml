@@ -53,4 +53,4 @@ jobs:
           PY
       - name: Save the ledger
         if: always()
-        run: bash scripts/ledger.sh save "state: scan ${GITHUB_RUN_ID}"
+        run: 'bash scripts/ledger.sh save "state: scan ${GITHUB_RUN_ID}"'

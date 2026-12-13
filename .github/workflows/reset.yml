@@ -58,4 +58,4 @@ jobs:
           esac
       - name: Save the ledger
         if: success()
-        run: bash scripts/ledger.sh save "state: reset ${GITHUB_RUN_ID}"
+        run: 'bash scripts/ledger.sh save "state: reset ${GITHUB_RUN_ID}"'

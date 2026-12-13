@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Newest yt-dlp (TikTok changes often; this step may fail safely)
+        run: pip install -U --pre "yt-dlp[default,curl-cffi]" || echo "nightly yt-dlp not installed - using the stable one"
+
       - name: Load the ledger
         run: bash scripts/ledger.sh load
 
@@ -67,4 +70,4 @@ jobs:
 
       - name: Save the ledger
         if: always()             # save state even if publishing failed
-        run: bash scripts/ledger.sh save "state: publish run ${GITHUB_RUN_ID}"
+        run: 'bash scripts/ledger.sh save "state: publish run ${GITHUB_RUN_ID}"'

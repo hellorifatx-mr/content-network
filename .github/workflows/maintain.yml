@@ -49,4 +49,4 @@ jobs:
         run: python -m src.maintain ${{ steps.task.outputs.t }}
       - name: Save the ledger
         if: ${{ steps.task.outputs.t == 'run' }}
-        run: bash scripts/ledger.sh save "state: maintain ${GITHUB_RUN_ID}"
+        run: 'bash scripts/ledger.sh save "state: maintain ${GITHUB_RUN_ID}"'
