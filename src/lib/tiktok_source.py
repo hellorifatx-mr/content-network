@@ -19,10 +19,23 @@ v2 (Page 21):
 - Every download is measured with ffprobe (resolution, codec, bitrate, MB) and
   compared with the size tikwm says the original has. Saved per post.
 - A status file per category is written to data/export/tiktok/<category>.csv.
+v4 (Page 23):
+- tikwm is still tried FIRST for the original file. If tikwm is down / shut down,
+  backup sources take over automatically (lib/tiktok_alt.py: yt-dlp, the TikTok page,
+  TikTok oEmbed). tiktok_quality:
+      original (default) = original first; if it is still not available on the
+                           job's 3rd try (about 2 hours later), the BEST other file
+                           (yt-dlp, then tikwm HD, then SD)
+      original_only      = never compromise (the old strict behaviour)
+      hd / any           = as before, now with yt-dlp as an extra source
+- every download gets a SHA-256 fingerprint and the name of the source that served it
+- PHOTO posts (1 image = image, 2+ = carousel) are downloaded by lib/tiktok_photos.py
 """
 import csv, io, json, os, pathlib, re, subprocess, threading, time
+import hashlib, shutil
 import requests
 from .util import LOG, ApiError, iso, now_utc
+from . import tiktok_alt as alt
 
 PREFIX = "tiktok_"
 API = os.environ.get("TIKWM_API", "https://www.tikwm.com/api/")
@@ -48,6 +61,8 @@ CREATE INDEX IF NOT EXISTS ix_ttdl_content ON tiktok_downloads(content_id, id);
 """
 NEW_COLUMNS = {"category_code": "TEXT", "position": "INTEGER", "in_file": "INTEGER DEFAULT 1",
                "create_time": "INTEGER"}
+NEW_DL_COLUMNS = {"sha256": "TEXT", "provider": "TEXT"}
+PATIENCE = int(os.environ.get("ORIGINAL_PATIENCE") or "3")   # tries (hourly) before compromising
 
 _lock = threading.Lock()
 _last_call = [0.0]
@@ -66,6 +81,13 @@ def ensure_table(con):
                 con.execute(f"ALTER TABLE tiktok_sources ADD COLUMN {col} {kind}")
             except Exception:
                 pass                               # another worker just added it
+    have = {r[1] for r in con.execute("PRAGMA table_info(tiktok_downloads)").fetchall()}
+    for col, kind in NEW_DL_COLUMNS.items():
+        if col not in have:
+            try:
+                con.execute(f"ALTER TABLE tiktok_downloads ADD COLUMN {col} {kind}")
+            except Exception:
+                pass
 
 
 def clean_url(raw: str) -> str:
@@ -103,6 +125,8 @@ def _abs(u):
 def resolve(url: str) -> dict:
     """Ask tikwm for the video's details. Raises ApiError 404 if the video is
     gone/private/wrong, 503 if tikwm is busy (try again later)."""
+    if not alt.tikwm_ok():
+        raise ApiError(503, "tikwm is marked down for this run", "tt.resolve")
     last = None
     for attempt in range(4):
         with _lock:                                   # never faster than 1 req/sec
@@ -132,8 +156,10 @@ def resolve(url: str) -> dict:
                 last = ApiError(503, f"tikwm rate limit: {msg}", "tt.resolve")
                 time.sleep(2 + 2 * attempt)
                 continue
+            alt.tikwm_worked()
             raise ApiError(404, f"tikwm could not read this TikTok ({msg or 'no data'}) "
                                 f"- deleted, private or wrong link: {url}", "tt.resolve")
+        alt.tikwm_worked()
         d = j["data"]
         vid = str(d.get("id") or video_id_from_url(url) or "")
         return {
@@ -147,8 +173,28 @@ def resolve(url: str) -> dict:
             "sd_size": int(d.get("size") or 0),
             "create_time": int(d.get("create_time") or create_time_from_id(vid) or 0),
             "is_photo": bool(d.get("images")),
+            "images": [_abs(u) for u in (d.get("images") or []) if u],
+            "kind": "photo" if d.get("images") else "video",
+            "provider": "tikwm",
         }
+    alt.tikwm_failed(str(last))
     raise last or ApiError(503, "tikwm failed", "tt.resolve")
+
+
+def resolve_any(url: str) -> dict:
+    """tikwm first; if tikwm is down or says 'cannot read', ask TikTok itself.
+    Raises ApiError 404 only when BOTH say the post does not exist."""
+    try:
+        return resolve(url)
+    except ApiError as e:
+        first = e
+    try:
+        info = alt.info_without_tikwm(url)
+        LOG.info("tikwm unavailable (%s) - details read from backup source", first)
+        return info
+    except Exception as e2:
+        LOG.warning("backup source could not read %s either: %s", url, e2)
+    raise first
 
 
 
@@ -169,6 +215,8 @@ def _paced(method, url, **kw):
 def original(url: str, max_wait_s: int = 240) -> dict:
     """tikwm Original Downloader: returns {"url", "size"} of the creator's original
     upload. Raises ApiError 503 (try later) or 404 (video gone)."""
+    if not alt.tikwm_ok():
+        raise ApiError(503, "tikwm is marked down for this run", "tt.original.down")
     task_id, last = None, ""
     for attempt in range(4):
         try:
@@ -187,6 +235,7 @@ def original(url: str, max_wait_s: int = 240) -> dict:
             continue
         time.sleep(3 + 3 * attempt)
     if not task_id:
+        alt.tikwm_failed(last)
         raise ApiError(503, f"original downloader would not accept the task: {last}",
                        "tt.original.submit")
     deadline = time.time() + max_wait_s
@@ -200,6 +249,7 @@ def original(url: str, max_wait_s: int = 240) -> dict:
         d = j.get("data") or {}
         det = d.get("detail") or {}
         if j.get("code") == 0 and d.get("status") == 2 and det.get("download_url"):
+            alt.tikwm_worked()
             return {"url": _abs(det["download_url"]), "size": int(det.get("size") or 0),
                     "duration": det.get("duration") or 0}
         msg = str(d.get("msg") or j.get("msg") or "")
@@ -299,21 +349,26 @@ def _fit_for_instagram(path: pathlib.Path, m: dict):
     return path, True
 
 
-def download_video(con, item, tag="") -> pathlib.Path:
-    """Fresh download for one post. tikwm links expire, so we always ask again."""
-    ensure_table(con)
-    row = con.execute("SELECT url FROM tiktok_sources WHERE content_id=?",
-                      (item["content_id"],)).fetchone()
-    if not row:
-        raise ApiError(404, f"no TikTok link stored for {item['content_id']}", "tt.download")
-    url = row[0]
-    TMP.mkdir(exist_ok=True)
-    dest = TMP / f"{item['content_id']}-{tag}.mp4"
-    mode = _category_setting(item.get("category_code"), "tiktok_quality", "original")
-    if mode in ("source", "", "orig"):
+def _mode_of(category_code):
+    mode = _category_setting(category_code, "tiktok_quality", "original")
+    if mode in ("source", "", "orig", "auto"):
         mode = "original"
-    errors = []
+    if mode in ("strict", "original-only", "originalonly", "only_original"):
+        mode = "original_only"
+    return mode
 
+
+def _attempt_of(con, tag):
+    if str(tag).isdigit():
+        r = con.execute("SELECT attempts FROM jobs WHERE job_id=?", (int(tag),)).fetchone()
+        return int(r[0] or 1) if r else 1
+    return 1
+
+
+def fetch_video(url, dest: pathlib.Path, mode="original", attempt=1):
+    """The download chain. No ledger access, so the verify tool can use it too.
+    Returns (path, rendition, label, expected_bytes, provider)."""
+    errors = []
     # 1) the creator's ORIGINAL upload (tikwm Original Downloader)
     try:
         o = original(url)
@@ -322,63 +377,144 @@ def download_video(con, item, tag="") -> pathlib.Path:
         if o["size"] and got < 0.5 * o["size"]:
             raise ApiError(503, f"original cut off: {got} of {o['size']} bytes",
                            "tt.original.size")
-        return _finish(con, item, tag, dest, "ORIGINAL", "ORIGINAL", o["size"])
+        return dest, "ORIGINAL", "ORIGINAL", o["size"], "tikwm original"
     except (ApiError, requests.RequestException) as e:
         errors.append(f"original: {str(e)[:160]}")
-        LOG.warning("TikTok %s: original file not available (%s)", item["content_id"], e)
+        LOG.warning("TikTok %s: original file not available (%s)", url, e)
         dest.unlink(missing_ok=True)
-    if mode == "original":
+    if mode == "original_only" or (mode == "original" and attempt < PATIENCE):
         raise ApiError(503, "ORIGINAL quality not available right now - waiting and "
                             "retrying instead of posting a re-encoded copy. "
                             + " | ".join(errors), "tt.download.original")
+    why = "original unavailable" if mode == "original" else f"tiktok_quality={mode}"
 
-    # 2) fallbacks, only if the category allows them
-    info = resolve(url)
-    plan = []
-    if info["hd_url"]:
-        plan.append(("HD", info["hd_url"], info["hd_size"], "HD 1080p (TikTok re-encode)"))
-    if mode == "any" and info["sd_url"]:
-        plan.append(("SD", info["sd_url"], info["sd_size"], "SD (TikTok re-encode)"))
-    for rendition, u, expected, label in plan:
+    # 2) best other file. yt-dlp needs no tikwm at all.
+    plan = [("BEST", None, 0, f"BEST AVAILABLE via yt-dlp ({why})", "yt-dlp")]
+    info = None
+    try:
+        info = resolve(url)
+    except ApiError as e:
+        errors.append(f"tikwm details: {str(e)[:120]}")
+    if info and info.get("hd_url"):
+        plan.append(("HD", info["hd_url"], info["hd_size"],
+                     f"HD 1080p (TikTok re-encode, {why})", "tikwm hd"))
+    if info and info.get("sd_url") and mode in ("any", "original"):
+        plan.append(("SD", info["sd_url"], info["sd_size"],
+                     f"SD (TikTok re-encode, {why})", "tikwm sd"))
+    for rendition, u, expected, label, provider in plan:
         try:
-            _stream(u, dest)
-            return _finish(con, item, tag, dest, rendition, label, expected)
+            if u is None:
+                alt.ytdlp_download(alt.final_url(url), dest)
+            else:
+                _stream(u, dest)
+            return dest, rendition, label, expected, provider
         except (ApiError, requests.RequestException) as e:
-            errors.append(f"{rendition}: {str(e)[:120]}")
+            errors.append(f"{provider}: {str(e)[:120]}")
             dest.unlink(missing_ok=True)
-    raise ApiError(503, "could not download the TikTok video: " + " | ".join(errors),
-                   "tt.download")
+    raise ApiError(503, "could not download the TikTok video from any source: "
+                   + " | ".join(errors), "tt.download")
 
 
-def _finish(con, item, tag, dest, rendition, label, expected):
+def download_video(con, item, tag="") -> pathlib.Path:
+    """Fresh download for one post. tikwm links expire, so we always ask again."""
+    ensure_table(con)
+    row = con.execute("SELECT url FROM tiktok_sources WHERE content_id=?",
+                      (item["content_id"],)).fetchone()
+    if not row:
+        raise ApiError(404, f"no TikTok link stored for {item['content_id']}", "tt.download")
+    TMP.mkdir(exist_ok=True)
+    dest = TMP / f"{item['content_id']}-{tag}.mp4"
+    mode = _mode_of(item.get("category_code"))
+    dest, rendition, label, expected, provider = fetch_video(
+        row[0], dest, mode, _attempt_of(con, tag))
+    return _finish(con, item, tag, dest, rendition, label, expected, provider)
+
+
+def download_media(con, item, tag=""):
+    """Video -> one .mp4 file. Photo post -> one .jpg (image) or a FOLDER of .jpg
+    files in order (carousel)."""
+    if str(item.get("content_type")) not in ("image", "carousel"):
+        return download_video(con, item, tag)
+    from . import tiktok_photos
+    ensure_table(con)
+    row = con.execute("SELECT url FROM tiktok_sources WHERE content_id=?",
+                      (item["content_id"],)).fetchone()
+    if not row:
+        raise ApiError(404, f"no TikTok link stored for {item['content_id']}", "tt.photo")
+    TMP.mkdir(exist_ok=True)
+    raw_dir = TMP / f"{item['content_id']}-{tag}-raw"
+    out_dir = TMP / f"{item['content_id']}-{tag}"
+    shutil.rmtree(raw_dir, ignore_errors=True)
+    shutil.rmtree(out_dir, ignore_errors=True)
+    try:
+        raws, provider = tiktok_photos.get_images(row[0], raw_dir, resolve)
+        platform = _job_platform(con, tag) or ""
+        files = tiktok_photos.prepare(raws, platform, out_dir)
+    finally:
+        shutil.rmtree(raw_dir, ignore_errors=True)
+    total = sum(f.stat().st_size for f in files)
+    h = hashlib.sha256()
+    for f in files:
+        h.update(_sha256(f).encode())
+    from PIL import Image
+    with Image.open(files[0]) as im:
+        w, hgt = im.size
+    m = {"width": w, "height": hgt, "codec": "jpeg", "bitrate_kbps": 0, "fps": 0.0}
+    label = f"{len(files)} photo(s) via {provider}"
+    _log_download(con, item["content_id"], tag, "PHOTOS", label, total, 0, m,
+                  h.hexdigest(), provider)
+    LOG.info("downloaded TikTok photo post %s: %s, %.1fMB", item["content_id"], label,
+             total / 1e6)
+    if item["content_type"] == "image" or len(files) == 1:
+        single = TMP / f"{item['content_id']}-{tag}.jpg"
+        files[0].replace(single)
+        shutil.rmtree(out_dir, ignore_errors=True)
+        return single
+    return out_dir
+
+
+def _sha256(path: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _finish(con, item, tag, dest, rendition, label, expected, provider=""):
     got = dest.stat().st_size
+    digest = _sha256(dest)                 # fingerprint of the file exactly as received
     m = measure(dest)
     quality = label
     if expected and abs(got - expected) > 0.05 * expected:
         quality += f" (size {got / 1e6:.1f}MB vs tikwm {expected / 1e6:.1f}MB)"
-    if _job_platform(con, tag) == "instagram":
+    if str(_job_platform(con, tag) or "").startswith("instagram"):
         dest, changed = _fit_for_instagram(dest, m)
         if changed:
             m2 = measure(dest)
             quality += (f" -> fitted to Instagram limits {m2['width']}x{m2['height']} "
                         f"{m2['bitrate_kbps']}kbps")
-    _log_download(con, item["content_id"], tag, rendition, quality, got, expected, m)
-    LOG.info("downloaded TikTok %s: %s %sx%s %s %skbps %.1fMB", item["content_id"], quality,
-             m["width"], m["height"], m["codec"], m["bitrate_kbps"], got / 1e6)
+    _log_download(con, item["content_id"], tag, rendition, quality, got, expected, m,
+                  digest, provider)
+    LOG.info("downloaded TikTok %s: %s %sx%s %s %skbps %.1fMB from %s sha256=%s",
+             item["content_id"], quality, m["width"], m["height"], m["codec"],
+             m["bitrate_kbps"], got / 1e6, provider, digest[:16])
     return dest
 
 
-def _log_download(con, content_id, tag, rendition, quality, got, hd_bytes, m):
+def _log_download(con, content_id, tag, rendition, quality, got, hd_bytes, m,
+                  digest="", provider=""):
     job_id = int(tag) if str(tag).isdigit() else None
     platform = None
     if job_id:
         r = con.execute("SELECT platform FROM jobs WHERE job_id=?", (job_id,)).fetchone()
         platform = r[0] if r else None
     con.execute("""INSERT INTO tiktok_downloads(content_id,job_id,platform,rendition,quality,
-        bytes,tikwm_hd_bytes,width,height,codec,bitrate_kbps,fps,at_utc)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        bytes,tikwm_hd_bytes,width,height,codec,bitrate_kbps,fps,at_utc,sha256,provider)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (content_id, job_id, platform, rendition, quality, got, hd_bytes, m["width"],
-         m["height"], m["codec"], m["bitrate_kbps"], m["fps"], iso(now_utc())))
+         m["height"], m["codec"], m["bitrate_kbps"], m["fps"], iso(now_utc()), digest,
+         provider))
 
 
 # ------------------------------------------------------------------ Gemini
@@ -451,7 +587,8 @@ def record(con, content_id, url, video_id, author, original, mode, status, note=
 # ------------------------------------------------------------------ status files
 STATUS_COLUMNS = ["position", "url", "status", "facebook", "instagram", "quality",
                   "resolution", "codec", "bitrate_kbps", "file_mb", "original_mb",
-                  "caption_source", "video_id", "note"]
+                  "caption_source", "video_id", "note", "source", "sha256", "type",
+                  "ig_story", "fb_story", "youtube", "pinterest"]
 
 
 def _fmt(ts):
@@ -467,7 +604,8 @@ def export_status(con):
         cats = [r[0] for r in con.execute("""SELECT DISTINCT category_code FROM tiktok_sources
             WHERE category_code IS NOT NULL""").fetchall()]
         for code in cats:
-            rows = con.execute("""SELECT ts.*, c.caption_source FROM tiktok_sources ts
+            rows = con.execute("""SELECT ts.*, c.caption_source, c.content_type AS ctype
+                FROM tiktok_sources ts
                 LEFT JOIN content c ON c.content_id = ts.content_id
                 WHERE ts.category_code=? ORDER BY ts.in_file DESC, ts.position ASC""",
                 (code,)).fetchall()
@@ -478,14 +616,15 @@ def export_status(con):
                 r = dict(r)
                 cid = r["content_id"]
                 per = {}
-                for p in ("facebook", "instagram"):
+                for p in ("facebook", "instagram", "instagram_story", "facebook_story",
+                          "youtube", "pinterest"):
                     j = con.execute("""SELECT state, slot_at_utc, published_at_utc, last_error
                         FROM jobs WHERE content_id=? AND platform=? ORDER BY job_id DESC
                         LIMIT 1""", (cid, p)).fetchone()
                     if not j:
                         per[p] = ""
                     elif j["state"] == "PUBLISHED":
-                        when = j["slot_at_utc"] if p == "facebook" else j["published_at_utc"]
+                        when = j["slot_at_utc"] if p in ("facebook", "youtube") else j["published_at_utc"]
                         per[p] = "PUBLISHED " + _fmt(when)
                     elif j["state"] in ("SCHEDULED", "RETRY_WAIT", "PUBLISHING", "IN_DOUBT"):
                         per[p] = f"{j['state']} for " + _fmt(j["slot_at_utc"])
@@ -499,6 +638,7 @@ def export_status(con):
                         AND platform=? ORDER BY id DESC LIMIT 1""", (cid, p)).fetchone()
                     if q:
                         qual.append(f"{short} {q[0]}")
+                stories = {k: per.pop(k, "") for k in ("instagram_story", "facebook_story")}
                 pub_any = any(v.startswith("PUBLISHED") for v in per.values())
                 if r["status"] in ("FAILED", "DUPLICATE"):
                     status = r["status"]
@@ -524,7 +664,15 @@ def export_status(con):
                     round(d["bytes"] / 1e6, 1) if d else "",
                     round(d["tikwm_hd_bytes"] / 1e6, 1) if d and d["tikwm_hd_bytes"] else "",
                     r.get("caption_source") or "", r.get("video_id") or "",
-                    r.get("note") or ""])
-            (STATUS_DIR / f"{code}.csv").write_text(buf.getvalue(), encoding="utf-8-sig")
+                    r.get("note") or "",
+                    (d["provider"] if d and "provider" in d.keys() else "") or "",
+                    (d["sha256"] if d and "sha256" in d.keys() else "") or "",
+                    r.get("ctype") or "", stories["instagram_story"],
+                    stories["facebook_story"], per.get("youtube", ""), per.get("pinterest", "")])
+            target = STATUS_DIR / f"{code}.csv"
+            new_text = buf.getvalue()
+            if target.exists() and target.read_text(encoding="utf-8-sig") == new_text:
+                continue                       # nothing changed: leave the file alone
+            target.write_text(new_text, encoding="utf-8-sig")
     except Exception as e:
         LOG.warning("could not write TikTok status files: %s", e)

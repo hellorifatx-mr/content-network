@@ -1,4 +1,8 @@
-"""Read the Cockpit into plain dicts; write the dashboard + log tabs."""
+"""Read the Cockpit into plain dicts; write the dashboard + log tabs.
+
+Page 24: reads columns A to AZ (was A to Z), so the new photo / carousel / story columns
+fit next to the old ones. Everything else is unchanged.
+"""
 import json, os, pathlib
 from .gauth import sheets
 from .util import LOG, iso, now_utc
@@ -7,6 +11,7 @@ SHEET_ID = os.environ.get("SHEET_ID", "")
 SNAPSHOT = pathlib.Path("config/snapshot.json")
 TABS = ("categories", "accounts", "platform_specs")
 TRUE = {"true", "yes", "y", "1", "on"}
+LAST_COL = "AZ"
 
 
 def _rows(values):
@@ -27,7 +32,7 @@ def load_config(use_cache_on_error=True) -> dict:
     try:
         api = sheets().spreadsheets().values()
         res = api.batchGet(spreadsheetId=SHEET_ID,
-                           ranges=[f"{t}!A1:Z1000" for t in TABS]).execute()
+                           ranges=[f"{t}!A1:{LAST_COL}1000" for t in TABS]).execute()
         cfg = {t: _rows(vr.get("values", []))
                for t, vr in zip(TABS, res.get("valueRanges", []))}
         cfg["loaded_at"] = iso(now_utc())

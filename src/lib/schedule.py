@@ -10,7 +10,8 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from .util import LOG
 
-KNOWN_PLATFORMS = {"facebook", "instagram", "pinterest", "tiktok", "youtube"}
+KNOWN_PLATFORMS = {"facebook", "instagram", "pinterest", "tiktok", "youtube",
+                   "instagram_story", "facebook_story"}          # stories: Page 23
 LEAD = timedelta(minutes=15)       # Facebook needs >= 10 min ahead; we keep 15
 
 

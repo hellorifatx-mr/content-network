@@ -6,9 +6,11 @@ Added:   jobs_between(), published_for_day(), pending_handoffs(), to_review().
 TIKTOK LINKS update: pick_content(..., source="drive"|"tiktok"|"both").
 v2: TikTok-only categories follow the links file order (top newest, bottom oldest);
     pick_order also accepts older/newer; links removed from the file are not picked.
+Page 24: new table asset_items + extra indexes (speed), pick_content() leaves photo /
+    carousel / story assets to their own lanes, defer() for "try again later".
 """
 import pathlib, sqlite3
-from .util import LOG, iso, now_utc, backoff_seconds, MAX_ATTEMPTS
+from .util import LOG, iso, now_utc, parse_iso, backoff_seconds, MAX_ATTEMPTS
 from datetime import timedelta
 
 DB_PATH = pathlib.Path("data/state.db")
@@ -44,6 +46,17 @@ CREATE TABLE IF NOT EXISTS job_events (
 CREATE TABLE IF NOT EXISTS runs (
   run_id TEXT PRIMARY KEY, kind TEXT NOT NULL, started_utc TEXT NOT NULL,
   ended_utc TEXT, status TEXT, summary TEXT);
+CREATE TABLE IF NOT EXISTS asset_items (
+  content_id TEXT PRIMARY KEY, category_code TEXT NOT NULL, kind TEXT NOT NULL,
+  name TEXT NOT NULL, folder TEXT, n_files INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL, note TEXT, files_json TEXT, newest_utc TEXT, seen_utc TEXT);
+CREATE INDEX IF NOT EXISTS ix_asset_cat ON asset_items(category_code, kind, status);
+CREATE INDEX IF NOT EXISTS ix_content_cat_type ON content(category_code, content_type, state);
+CREATE INDEX IF NOT EXISTS ix_events_job ON job_events(job_id);
+CREATE INDEX IF NOT EXISTS ix_events_at ON job_events(at_utc);
+CREATE INDEX IF NOT EXISTS ix_jobs_acct_state ON jobs(account_key, state, slot_at_utc);
+CREATE INDEX IF NOT EXISTS ix_jobs_created ON jobs(created_at_utc);
+CREATE INDEX IF NOT EXISTS ix_runs_kind ON runs(kind, started_utc);
 """
 
 TERMINAL = ("PUBLISHED", "MANUAL_REVIEW", "SKIPPED", "CANCELLED")
@@ -121,7 +134,8 @@ def pick_content(con, category, order, limit, allow_types, recycle_days=0,
     # TikTok items are only picked while their link is still in the links file
     live_tt = ("(substr(content_id,1,7)!='tiktok_' OR EXISTS (SELECT 1 FROM tiktok_sources "
                "ts WHERE ts.content_id=content.content_id AND COALESCE(ts.in_file,1)=1))")
-    where_src = f"AND {live_tt} "
+    where_src = (f"AND {live_tt} AND content_id NOT IN (SELECT content_id FROM asset_items "
+                 f"WHERE kind IN ('single','carousel','story')) ")
     if src == "tiktok":
         where_src += "AND substr(content_id,1,7)='tiktok_' "
         # links-file order: top = newest, bottom = oldest
@@ -221,6 +235,31 @@ def mark_published(con, job_id, post_id, rid):
     _event(con, job_id, "PUBLISHING", "PUBLISHED", rid, str(post_id))
 
 
+def defer(con, job_id, until, reason, rid, future_slot=False):
+    """Not now - try again at `until` (UTC datetime). No retry is used up.
+    A post whose time is still in the future goes back to SCHEDULED (hand-off retried
+    by the hourly run); otherwise it waits in RETRY_WAIT."""
+    now = iso(now_utc())
+    state = "SCHEDULED" if future_slot else "RETRY_WAIT"
+    con.execute("""UPDATE jobs SET state=?,next_attempt_utc=?,last_error=?,
+        last_error_class='DEFERRED',attempts=MAX(0,attempts-1),updated_at_utc=?
+        WHERE job_id=?""", (state, iso(until), str(reason)[:400], now, job_id))
+    _event(con, job_id, "PUBLISHING", state, rid, "deferred: " + str(reason)[:300])
+
+
+def handle_defer(con, job_id, slot_iso, exc, rid):
+    """Applies a flow.Defer: wait until exc.until, or give up (skip) when the post is
+    already more than exc.give_up_after_h hours past its own time."""
+    slot = parse_iso(slot_iso)
+    g = getattr(exc, "give_up_after_h", None)
+    if g and now_utc() > slot + timedelta(hours=g):
+        skip(con, job_id, rid, f"gave up waiting ({g} h): {exc}")
+        return "skip"
+    defer(con, job_id, exc.until, str(exc), rid,
+          future_slot=slot > now_utc() + timedelta(minutes=15))
+    return "defer"
+
+
 def mark_in_doubt(con, job_id, rid, detail=""):
     now = iso(now_utc())
     con.execute("UPDATE jobs SET state='IN_DOUBT',updated_at_utc=? WHERE job_id=?",
@@ -286,6 +325,15 @@ def published_for_day(con, account_key, start_utc, end_utc, exclude_job=None) ->
     return con.execute("""SELECT COUNT(*) FROM jobs WHERE account_key=? AND state='PUBLISHED'
         AND slot_at_utc>=? AND slot_at_utc<? AND job_id!=?""",
         (account_key, iso(start_utc), iso(end_utc), exclude_job or -1)).fetchone()[0]
+
+
+def published_for_day_multi(con, keys, start_utc, end_utc, exclude_job=None) -> int:
+    """Posts of ALL types (video + photo + carousel + story lanes) one account made in a
+    local day. Used for the optional daily_cap_total."""
+    marks = ",".join("?" * len(keys))
+    return con.execute(f"""SELECT COUNT(*) FROM jobs WHERE account_key IN ({marks})
+        AND state='PUBLISHED' AND slot_at_utc>=? AND slot_at_utc<? AND job_id!=?""",
+        (*keys, iso(start_utc), iso(end_utc), exclude_job or -1)).fetchone()[0]
 
 
 def _event(con, job_id, frm, to, rid, detail=""):
