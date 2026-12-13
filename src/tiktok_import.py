@@ -18,6 +18,13 @@ each link's position, so you can add new links at the top or older ones at the
 bottom of a file that is already running. A link you DELETE from the file is not
 planned any more (posts already scheduled stay scheduled).
 Status of every link: data/export/tiktok/<category_code>.csv (written by the bot).
+
+Page 23:
+- PHOTO posts are imported too: 1 photo = content type 'image', 2+ = 'carousel'
+  (add image,carousel to the category's content_types to post them). Photo links that
+  an older version marked FAILED ("photo post") are imported again automatically.
+- if tikwm is down, the link details are read from TikTok itself (backup source),
+  so new links never wait for tikwm.
 """
 import csv, hashlib, io, pathlib, sys
 from datetime import datetime, timezone
@@ -68,8 +75,13 @@ def import_category(con, cat, path, stats):
             continue
         seen_in_file.add(url)
         position += 1                             # 0 = top of the file = newest
-        known = con.execute("SELECT content_id FROM tiktok_sources WHERE url=?",
+        known = con.execute("SELECT content_id, status, note FROM tiktok_sources WHERE url=?",
                             (url,)).fetchone()
+        if known and known["status"] == "FAILED" and \
+                str(known["note"] or "").startswith("photo post"):
+            con.execute("DELETE FROM tiktok_sources WHERE url=?", (url,))   # try again
+            known = None
+            stats["photo_retry"] += 1
         if known:                                 # already imported: refresh its place
             con.execute("""UPDATE tiktok_sources SET position=?, in_file=1, category_code=?
                 WHERE url=?""", (position, code, url))
@@ -83,7 +95,7 @@ def import_category(con, cat, path, stats):
         vid_guess = tt.video_id_from_url(url)
         bad_id = tt.PREFIX + "bad_" + hashlib.sha1(url.encode()).hexdigest()[:12]
         try:
-            info = tt.resolve(url)
+            info = tt.resolve_any(url)
         except ApiError as e:
             if e.status == 404:                   # deleted / private / wrong link
                 tt.record(con, bad_id, url, vid_guess, "", "", mode, "FAILED", str(e),
@@ -94,13 +106,17 @@ def import_category(con, cat, path, stats):
                 stats["retry_later"] += 1
                 LOG.warning("%s: tikwm busy for %s - will retry next import", code, url)
             continue
-        if info["is_photo"] or not (info["hd_url"] or info["sd_url"]):
+        is_photo = bool(info.get("is_photo")) or info.get("kind") == "photo" or \
+            "/photo/" in url
+        if not is_photo and info.get("provider", "tikwm") == "tikwm" and \
+                not (info["hd_url"] or info["sd_url"]):
             tt.record(con, bad_id, url, info["video_id"], info["author"], info["caption"],
-                      mode, "FAILED", "photo post / no video - only videos are supported",
-                      code, position)
+                      mode, "FAILED", "no video and no photos in this post", code, position)
             stats["not_video"] += 1
-            LOG.warning("%s: SKIPPED %s - photo post, not a video", code, url)
+            LOG.warning("%s: SKIPPED %s - no video and no photos", code, url)
             continue
+        n_img = len(info.get("images") or [])
+        ctype = ("image" if n_img == 1 else "carousel") if is_photo else "video"
         cid = tt.PREFIX + (info["video_id"] or hashlib.sha1(url.encode()).hexdigest()[:16])
         if con.execute("SELECT 1 FROM content WHERE content_id=?", (cid,)).fetchone():
             # same video already imported through another link form
@@ -126,13 +142,19 @@ def import_category(con, cat, path, stats):
         state = "READY" if caption else "NEEDS_CAPTION"
         db.upsert_content(con, {
             "content_id": cid, "category_code": code,
-            "filename": f"{cid}.mp4", "content_type": "video", "mime": "video/mp4",
+            "filename": f"{cid}.jpg" if is_photo else f"{cid}.mp4", "content_type": ctype,
+            "mime": "image/jpeg" if is_photo else "video/mp4",
             "size_bytes": int(info["hd_size"] or info["sd_size"] or 0), "md5": None,
             "caption": caption, "title": caption[:100],
             "hashtags": (row.get("hashtags") or "").strip(), "link": "",
             "caption_source": source, "state": state, "duplicate_of": None})
         tt.record(con, cid, url, info["video_id"], info["author"], original, mode,
-                  "IMPORTED", f"caption from {source}", code, position, info["create_time"])
+                  "IMPORTED", (f"photo post, {n_img or '?'} image(s), " if is_photo else "")
+                  + f"caption from {source}" + (f", details via {info['provider']}"
+                  if info.get("provider", "tikwm") != "tikwm" else ""),
+                  code, position, info["create_time"])
+        if is_photo:
+            stats["photos"] += 1
         if info["create_time"]:                   # real TikTok upload time (used in 'both')
             con.execute("UPDATE content SET first_seen_at=? WHERE content_id=?",
                         (iso(datetime.fromtimestamp(info["create_time"], timezone.utc)), cid))
@@ -184,7 +206,8 @@ def main() -> int:
     summary = (f"tiktok_import: {stats['imported']} imported, {stats['removed']} removed from "
                f"files, {stats['already']} already "
                f"imported, {stats['failed']} bad links, {stats['not_video']} not videos, "
-               f"{stats['retry_later']} retry later, {stats['gemini']} rewritten by Gemini, "
+               f"{stats['retry_later']} retry later, {stats['photos']} photo posts "
+               f"({stats['photo_retry']} re-tried), {stats['gemini']} rewritten by Gemini, "
                f"{stats['gemini_fallback']} kept original (Gemini unavailable)")
     LOG.info(summary)
     db.end_run(con, rid, "ok" if not stats["file_errors"] else "partial", summary)

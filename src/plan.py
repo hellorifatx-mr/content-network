@@ -14,11 +14,22 @@ SCHEDULING FIX version:
   anything left over is handed off by the next hourly publish run.
 TIKTOK LINKS update: videos can come from Google Drive OR from TikTok links
   (optional category column content_source = drive | tiktok | both; blank = both).
+Page 23:
+- an account that was RESET on its own (src/reset.py) re-posts its category's
+  library in its own order, while the other accounts continue with new content
+- optional story lanes (category columns 'stories' / 'story_hours', lib/stories.py)
+- carousel posts (a folder of images) are handed to Facebook like single posts
+Page 24:
+- photo / carousel / story lanes with their own rates (lib/lanes.py), planned after the
+  normal video lanes of every category - video planning is untouched
+- YouTube Shorts are scheduled like Facebook Reels (hand-off at plan time); posts that
+  cannot go to a platform are SKIPPED with a reason, posts that must wait are DEFERRED
 """
 import os, sys
 from collections import Counter, OrderedDict
 from datetime import timedelta
 from .lib import db, media as mediautil, sheets, schedule as sch, sources, tiktok_source
+from .lib import replay, stories, lanes, flow, assets
 from .lib.captions import for_platform
 from .lib.util import (LOG, ApiError, idem_key, iso, now_utc, run_id,
                        setup_logging, dry_run)
@@ -97,6 +108,7 @@ def plan_category(con, cfg, cat, now, rid, stats, handoffs):
     # 1) which slots (per lane, per local day) still need a job?
     key_content = {}          # (local_date, slot_index) -> content_id already used
     need = []                 # (lane, key, slot_utc)
+    replaying = {lane.key for lane in lanes if replay.active(con, lane.key)}
     for lane in lanes:
         today = now.astimezone(lane.tz).date()
         for d in (today, today + timedelta(days=1)):
@@ -107,6 +119,8 @@ def plan_category(con, cfg, cat, now, rid, stats, handoffs):
             free = max(0, len(lane.hours) - len(existing))
             for idx, s in enumerate(slots):
                 k = (d.isoformat(), idx)
+                if lane.key in replaying:          # own order, never shared
+                    k = (d.isoformat(), idx, lane.key)
                 if iso(s) in have:
                     key_content.setdefault(k, have[iso(s)])
                     continue
@@ -118,11 +132,30 @@ def plan_category(con, cfg, cat, now, rid, stats, handoffs):
         LOG.info("%s: all slots for today/tomorrow already planned", code)
         return
 
-    # 2) content: same item for the same slot on every platform (FB + IG pair)
-    new_keys = sorted({k for _, k, _ in need if k not in key_content})
     types = [t.strip().lower() for t in (cat.get("content_types") or "video,image").split(",")
              if t.strip()]
     src = sch.norm(cat.get("content_source")) or "both"     # drive | tiktok | both
+
+    # 1b) reset accounts re-post the library first (one item per slot, in order)
+    for lane in lanes:
+        if lane.key not in replaying:
+            continue
+        mine = sorted([(s, k) for ln, k, s in need if ln is lane and k not in key_content])
+        pool = replay.pick(con, code, lane.key, cat.get("pick_order", "oldest"), types, src,
+                           len(mine))
+        for (s, k), item in zip(mine, pool):
+            key_content[k] = item["content_id"]
+        if len(pool) < len(mine):                  # library done: back to normal order
+            replay.finish(con, lane.key)
+            replaying.discard(lane.key)
+            for i, (ln, k, s) in enumerate(need):
+                if ln is lane and k not in key_content:
+                    need[i] = (ln, k[:2], s)
+        LOG.info("%s: %s re-posting the library (%s slot(s) filled this run)", code,
+                 lane.key, min(len(pool), len(mine)))
+
+    # 2) content: same item for the same slot on every platform (FB + IG pair)
+    new_keys = sorted({k for _, k, _ in need if k not in key_content and len(k) == 2})
     pool = db.pick_content(con, code, cat.get("pick_order", "oldest"), len(new_keys),
                            types, cat.get("recycle_after_days", 0), source=src)
     for k, item in zip(new_keys, pool):
@@ -140,8 +173,13 @@ def plan_category(con, cfg, cat, now, rid, stats, handoffs):
         jid = db.create_job(con, idem_key(cid, lane.key, s.strftime("%Y-%m-%d")), cid,
                             lane.key, lane.platform, iso(s), rid)
         if not jid:                       # this account already had this item
-            extra = db.pick_content(con, code, cat.get("pick_order", "oldest"), 1, types,
-                                    cat.get("recycle_after_days", 0), source=src)
+            if lane.key in replaying:
+                used = [v for v in key_content.values() if v]
+                extra = replay.pick(con, code, lane.key, cat.get("pick_order", "oldest"),
+                                    types, src, 1, exclude=used)
+            else:
+                extra = db.pick_content(con, code, cat.get("pick_order", "oldest"), 1,
+                                        types, cat.get("recycle_after_days", 0), source=src)
             if not extra:
                 stats["blocked"] += 1
                 continue
@@ -161,7 +199,7 @@ def plan_category(con, cfg, cat, now, rid, stats, handoffs):
 def main() -> int:
     setup_logging()
     rid = run_id()
-    cfg = sheets.load_config()
+    cfg = lanes.expand(stories.expand(sheets.load_config()))   # + story / photo / carousel lanes
     con = db.connect()
     db.start_run(con, "plan", rid)
     deadline = sch.Deadline(BUDGET_MIN)
@@ -174,6 +212,12 @@ def main() -> int:
         except Exception as e:                     # one bad row never stops the rest
             LOG.exception("%s: planning failed (%s) - other categories continue",
                           cat.get("category_code"), e)
+            stats["bad_category"] += 1
+        try:                                       # Page 24: photo / carousel / story lanes
+            lanes.plan_category(con, cfg, cat, now, rid, stats, handoffs)
+        except Exception as e:
+            LOG.exception("%s: photo/carousel/story planning failed (%s) - videos are "
+                          "not affected", cat.get("category_code"), e)
             stats["bad_category"] += 1
 
     # hand Facebook its exact times - one worker per account, in parallel
@@ -209,6 +253,7 @@ def main() -> int:
                f"skipped, {stats['no_content']} slots without content")
     LOG.info(summary)
     tiktok_source.export_status(con)          # data/export/tiktok/<category>.csv
+    assets.export_status(con)                 # data/export/assets/<category>.csv
     db.end_run(con, rid, "ok" if not stats["bad_category"] else "partial", summary)
     con.close()
     return 0
@@ -242,12 +287,17 @@ def handoff(con, job_id, item, account, spec, slot, rid) -> bool:
     job["attempts"] = attempts
     path = None
     try:
+        if item.get("state") == "REMOVED":
+            db.skip(con, job_id, rid, "file removed from Drive")
+            return False
+        flow.preflight(con, platform, account)          # cheap checks before any download
         path = sources.download(con, item, tag=str(job_id))
         meta = mediautil.probe(path) if item["content_type"] == "video" else {}
-        why = mediautil.fits(spec, meta, path.stat().st_size, item["content_type"])
+        why = mediautil.fits(spec, meta, sources.size(path), item["content_type"])
         if why:
             db.skip(con, job_id, rid, f"media unsuitable: {why}")
             return False
+        flow.gate(platform, item["content_type"], meta)  # Shorts / video Pin rules
         text = for_platform(platform, item, spec)
         pub = get_publisher(platform)
         res = pub.publish(job, item, account, text, path, spec, publish_at=slot)
@@ -255,6 +305,14 @@ def handoff(con, job_id, item, account, spec, slot, rid) -> bool:
         LOG.info("scheduled %s on %s (%s)", item["filename"],
                  account["account_key"], res.detail)
         return True
+    except flow.Skip as e:
+        db.skip(con, job_id, rid, str(e))
+        LOG.info("handoff skipped %s: %s", account["account_key"], e)
+        return False
+    except flow.Defer as e:
+        r = db.handle_defer(con, job_id, iso(slot), e, rid)
+        LOG.warning("handoff %s %s: %s", r, account["account_key"], e)
+        return False
     except ApiError as e:
         db.mark_failed(con, {"job_id": job_id, "attempts": attempts}, e.klass, str(e), rid)
         LOG.error("handoff failed %s: %s", account["account_key"], e)
@@ -264,8 +322,7 @@ def handoff(con, job_id, item, account, spec, slot, rid) -> bool:
         LOG.exception("handoff crashed %s", account["account_key"])
         return False
     finally:
-        if path and path.exists():
-            path.unlink(missing_ok=True)
+        sources.cleanup(path)
 
 
 if __name__ == "__main__":

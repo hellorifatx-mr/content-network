@@ -17,11 +17,17 @@ SCHEDULING FIX version:
 - the platform's upload id is saved the moment it exists, so IN_DOUBT can be checked.
 TIKTOK LINKS update: the video file comes from Drive or from a TikTok link
   (lib/sources.py decides). Everything after the download is identical.
+Page 23: carousels (several images -> several staged URLs), story lanes
+  (lib/stories.py), carousel folders cleaned up after posting.
+Page 24: photo / carousel / story lanes (lib/lanes.py), YouTube + Pinterest checks
+  (flow.preflight / flow.gate), SKIP and DEFER outcomes, daily_cap_total across all
+  of one account's lanes, in-doubt checks that know the post title.
 """
 import os, sys
 from collections import Counter, OrderedDict
 from datetime import timedelta
 from .lib import db, media as mediautil, sheets, staging, schedule as sch, sources, tiktok_source
+from .lib import stories, lanes, flow, assets
 from .lib.captions import for_platform
 from .lib.util import (LOG, ApiError, dry_run, iso, now_utc, parse_iso, run_id,
                        setup_logging)
@@ -72,11 +78,12 @@ def fair_pick(jobs, per_account, limit):
 def main() -> int:
     setup_logging()
     rid = run_id()
-    cfg = sheets.load_config()
+    cfg = lanes.expand(stories.expand(sheets.load_config()))   # + story / photo / carousel lanes
     con = db.connect()
     db.start_run(con, "publish", rid)
     deadline = sch.Deadline(BUDGET_MIN)
     accounts = {a["account_key"]: a for a in cfg["accounts"]}
+    accounts.update(lanes.all_lane_accounts(cfg))
     cats = {c["category_code"]: c for c in cfg["categories"]}
 
     db.recover_stale(con, rid)
@@ -121,9 +128,10 @@ def main() -> int:
     for c in res.values():
         tot.update(c)
     summary = (f"publish: {tot['ok']} ok, {tot['fail']} failed, {tot['skip']} skipped, "
-               f"{tot['left']} left for next run")
+               f"{tot['defer']} waiting, {tot['left']} left for next run")
     LOG.info(summary)
     tiktok_source.export_status(con)          # data/export/tiktok/<category>.csv
+    assets.export_status(con)                 # data/export/assets/<category>.csv
     db.end_run(con, rid, "ok" if tot["fail"] == 0 else "partial", summary)
     con.close()
     return 0
@@ -150,7 +158,14 @@ def publish_one(con, cfg, accounts, cats, job, rid) -> str:
     slot = parse_iso(job["slot_at_utc"])
     cap = sch.to_int(acct.get("daily_cap"), 0) or 999
     start, end = sch.local_day_bounds(tz, slot.astimezone(tz).date())
-    if db.published_for_day(con, job["account_key"], start, end, job["job_id"]) >= cap:
+    if acct.get("_lane_type"):                 # photo / carousel / story lane
+        base = acct["_base_account"]
+        cap = sch.to_int((accounts.get(base) or {}).get("daily_cap_total"), 0) or 25
+        keys = [base] + [base + s for s in lanes.SUFFIX.values()]
+        used = db.published_for_day_multi(con, keys, start, end, job["job_id"])
+    else:
+        used = db.published_for_day(con, job["account_key"], start, end, job["job_id"])
+    if used >= cap:
         db.skip(con, job["job_id"], rid,
                 f"daily_cap {cap} already reached for {slot.astimezone(tz):%Y-%m-%d}")
         return "skip"
@@ -165,6 +180,9 @@ def publish_one(con, cfg, accounts, cats, job, rid) -> str:
         LOG.info("[DRY] would %s %s -> %s", "schedule" if publish_at else "publish",
                  item["filename"], job["account_key"])
         return "dry"
+    if item.get("state") == "REMOVED":
+        db.skip(con, job["job_id"], rid, "file removed from Drive")
+        return "skip"
     if not db.claim(con, job["job_id"], rid):
         LOG.info("job %s already claimed elsewhere", job["job_id"])
         return "dry"
@@ -172,24 +190,44 @@ def publish_one(con, cfg, accounts, cats, job, rid) -> str:
     job = _Job(job, con)
     job["attempts"] = con.execute("SELECT attempts FROM jobs WHERE job_id=?",
                                   (job["job_id"],)).fetchone()[0]
-    path = stage_key = None
+    path, stage_keys = None, []
     try:
+        flow.preflight(con, platform, acct)             # cheap checks before any download
         path = sources.download(con, item, tag=str(job["job_id"]))
+        if stories.is_story(platform):
+            path = stories.prepare_media(path, item["content_type"])
         meta = mediautil.probe(path) if item["content_type"] == "video" else {}
-        why = mediautil.fits(spec, meta, path.stat().st_size, item["content_type"])
+        why = mediautil.fits(spec, meta, sources.size(path), item["content_type"])
         if why:
             db.skip(con, job["job_id"], rid, f"media unsuitable: {why}")
             return "skip"
-        text = for_platform(platform, item, spec)
+        flow.gate(platform, item["content_type"], meta)  # Shorts / video Pin rules
+        text = for_platform(stories.base_platform(platform), item, spec)
         pub = get_publisher(platform)
         kwargs = {"publish_at": publish_at}
-        if platform == "instagram":            # the only platform needing a URL
-            stage_key = staging.key_for(job["job_id"], item["content_id"], path.suffix)
-            kwargs["staged_url"] = staging.put(path, stage_key)
+        if stories.base_platform(platform) == "instagram":   # Instagram needs URLs
+            urls = []
+            for i, f in enumerate(sources.files(path)):
+                k = (staging.key_for(job["job_id"], item["content_id"], f.suffix)
+                     if i == 0 else
+                     staging.key_for(job["job_id"], f"{i:02}{item['content_id']}", f.suffix))
+                stage_keys.append(k)
+                urls.append(staging.put(f, k))
+            kwargs["staged_url"] = urls[0]
+            if len(urls) > 1:
+                kwargs["staged_urls"] = urls
         res = pub.publish(job, item, acct, text, path, spec, **kwargs)
         db.mark_published(con, job["job_id"], res.post_id, rid)
         LOG.info("OK %s -> %s (%s)", item["filename"], job["account_key"], res.detail)
         return "ok"
+    except flow.Skip as e:
+        db.skip(con, job["job_id"], rid, str(e))
+        LOG.info("SKIP %s -> %s: %s", item["filename"], job["account_key"], e)
+        return "skip"
+    except flow.Defer as e:
+        r = db.handle_defer(con, job["job_id"], job["slot_at_utc"], e, rid)
+        LOG.warning("%s %s -> %s: %s", r.upper(), item["filename"], job["account_key"], e)
+        return "defer"
     except ApiError as e:
         if e.klass == "TRANSIENT" and e.status is None and job.get("_external_ref"):
             db.mark_in_doubt(con, job["job_id"], rid, str(e))
@@ -202,10 +240,9 @@ def publish_one(con, cfg, accounts, cats, job, rid) -> str:
         LOG.exception("unexpected error on job %s", job["job_id"])
         return "fail"
     finally:
-        if stage_key:
-            staging.delete(stage_key)
-        if path and path.exists():
-            path.unlink(missing_ok=True)
+        for k in stage_keys:
+            staging.delete(k)
+        sources.cleanup(path)
 
 
 def verify_in_doubt(con, accounts, rid):
@@ -216,6 +253,11 @@ def verify_in_doubt(con, accounts, rid):
             continue
         pub = get_publisher(sch.norm(job["platform"]))
         try:
+            row = con.execute("SELECT * FROM content WHERE content_id=?",
+                              (job["content_id"],)).fetchone()
+            if row is not None:
+                plat = stories.base_platform(sch.norm(job["platform"]))
+                job["_title"] = for_platform(plat, dict(row), {}).get("title", "")
             found = pub.verify(job, acct)
         except Exception as e:
             age_h = (now_utc() - parse_iso(job["updated_at_utc"])).total_seconds() / 3600
