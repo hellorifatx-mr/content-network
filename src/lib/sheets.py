@@ -14,6 +14,22 @@ TRUE = {"true", "yes", "y", "1", "on"}
 LAST_COL = "AZ"
 
 
+# The repo is PUBLIC and config/snapshot.json is committed to it. These columns are for
+# YOUR records only (the code never reads them), so they are left out of the saved copy.
+PRIVATE_COLUMNS = {
+    "accounts": {"login_email", "twofa", "recovery_ok", "monetization", "followers",
+                 "created_date", "notes"},
+    "categories": {"notes"},
+}
+
+
+def _public_copy(cfg: dict) -> dict:
+    out = dict(cfg)
+    for tab, drop in PRIVATE_COLUMNS.items():
+        out[tab] = [{k: v for k, v in row.items() if k not in drop} for row in cfg.get(tab, [])]
+    return out
+
+
 def _rows(values):
     """First row = headers -> list of dicts with lowercase stripped keys."""
     if not values:
@@ -38,7 +54,7 @@ def load_config(use_cache_on_error=True) -> dict:
         cfg["loaded_at"] = iso(now_utc())
         validate(cfg)
         SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
-        SNAPSHOT.write_text(json.dumps(cfg, indent=2))
+        SNAPSHOT.write_text(json.dumps(_public_copy(cfg), indent=2))
         LOG.info("config: %s categories, %s accounts",
                  len(cfg["categories"]), len(cfg["accounts"]))
         return cfg

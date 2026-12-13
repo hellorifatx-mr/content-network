@@ -4,7 +4,7 @@ the RIGHT channel, how many days are left on each login, plus today's YouTube bu
 the Pinterest tier, the ledger size and whether runs are getting slower.
 Output: the run summary page and data/export/health.csv (+ pinterest_boards.csv)."""
 import csv, io, os, pathlib, statistics, sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from .lib import db, flow, lanes, schedule as sch, sheets, vault
 from .lib.util import LOG, ApiError, http, iso, now_utc, setup_logging
 
@@ -61,6 +61,34 @@ def check_pinterest(a, boards_out):
     return "OK", f"board found; tier={tier}" + (" (Pins are NOT visible to others)" if tier == "trial" else "")
 
 
+def _ledger_breakdown(con):
+    """What is inside the ledger and how fast it grows (read-only, never stops the report)."""
+    out = []
+    try:
+        owner = {r[0]: r[1] for r in con.execute("SELECT name, tbl_name FROM sqlite_master")}
+        size = {}
+        for name, b in con.execute("SELECT name, SUM(pgsize) FROM dbstat GROUP BY name"):
+            t = owner.get(name, name)
+            size[t] = size.get(t, 0) + (b or 0)
+        tables = [r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+        counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
+        for t in sorted(tables, key=lambda x: -size.get(x, 0))[:8]:
+            out.append([f"system:ledger-table:{t}", "", "", "OK",
+                        f"{counts[t]:,} rows, {size.get(t, 0) / 1e6:.1f} MB (with its indexes)"])
+        since = iso(now_utc() - timedelta(days=7))
+        n7 = con.execute("SELECT COUNT(*) FROM jobs WHERE created_at_utc>=?", (since,)).fetchone()[0]
+        per_day = n7 / 7
+        per_job = size.get("jobs", 0) / max(1, counts.get("jobs", 1))
+        out.append(["system:ledger-growth", "", "", "OK",
+                    f"about {per_day:,.0f} new posts a day; those alone add roughly "
+                    f"{per_day * 365 * per_job / 1e6:.0f} MB a year (before gzip). Old logs are archived "
+                    f"by 'maintain'."])
+    except Exception as e:                                   # never break the health report
+        out.append(["system:ledger-table:?", "", "", "OK", f"breakdown not available ({type(e).__name__})"])
+    return out
+
+
 db_con = None
 
 
@@ -114,6 +142,7 @@ def main() -> int:
                  ("WARN" if mb < SIZE_FAIL_MB else "PROBLEM"),
                  f"{mb:.1f} MB (GitHub refuses files over 100 MB). " +
                  ("" if mb < SIZE_WARN_MB else "Run 'maintain' and consider 'migrate_ledger'.")])
+    rows.extend(_ledger_breakdown(con))
     for kind in ("publish", "plan", "scan"):
         d = []
         for r in con.execute("SELECT started_utc, ended_utc FROM runs WHERE kind=? AND "

@@ -10,7 +10,7 @@ Page 24: new table asset_items + extra indexes (speed), pick_content() leaves ph
     carousel / story assets to their own lanes, defer() for "try again later".
 """
 import pathlib, sqlite3
-from .util import LOG, iso, now_utc, parse_iso, backoff_seconds, MAX_ATTEMPTS
+from .util import LOG, iso, now_utc, parse_iso, backoff_seconds, MAX_ATTEMPTS, redact
 from datetime import timedelta
 
 DB_PATH = pathlib.Path("data/state.db")
@@ -243,7 +243,7 @@ def defer(con, job_id, until, reason, rid, future_slot=False):
     state = "SCHEDULED" if future_slot else "RETRY_WAIT"
     con.execute("""UPDATE jobs SET state=?,next_attempt_utc=?,last_error=?,
         last_error_class='DEFERRED',attempts=MAX(0,attempts-1),updated_at_utc=?
-        WHERE job_id=?""", (state, iso(until), str(reason)[:400], now, job_id))
+        WHERE job_id=?""", (state, iso(until), redact(str(reason))[:400], now, job_id))
     _event(con, job_id, "PUBLISHING", state, rid, "deferred: " + str(reason)[:300])
 
 
@@ -276,12 +276,12 @@ def mark_failed(con, job, klass, message, rid):
         nxt = iso(now_utc() + timedelta(seconds=backoff_seconds(attempts, klass)))
         con.execute("""UPDATE jobs SET state='RETRY_WAIT',next_attempt_utc=?,last_error=?,
             last_error_class=?,updated_at_utc=? WHERE job_id=?""",
-            (nxt, message[:900], klass, now, job["job_id"]))
+            (nxt, redact(message)[:900], klass, now, job["job_id"]))
         _event(con, job["job_id"], "PUBLISHING", "RETRY_WAIT", rid,
                f"{klass}: retry #{attempts + 1} at {nxt}")
         return "RETRY_WAIT"
     con.execute("""UPDATE jobs SET state='MANUAL_REVIEW',last_error=?,last_error_class=?,
-        updated_at_utc=? WHERE job_id=?""", (message[:900], klass, now, job["job_id"]))
+        updated_at_utc=? WHERE job_id=?""", (redact(message)[:900], klass, now, job["job_id"]))
     _event(con, job["job_id"], "PUBLISHING", "MANUAL_REVIEW", rid, klass)
     return "MANUAL_REVIEW"
 
@@ -289,14 +289,14 @@ def mark_failed(con, job, klass, message, rid):
 def to_review(con, job_id, rid, klass, message):
     """Straight to MANUAL_REVIEW (used when we cannot safely tell if it posted)."""
     con.execute("""UPDATE jobs SET state='MANUAL_REVIEW',last_error=?,last_error_class=?,
-        updated_at_utc=? WHERE job_id=?""", (message[:900], klass, iso(now_utc()), job_id))
-    _event(con, job_id, None, "MANUAL_REVIEW", rid, f"{klass}: {message[:300]}")
+        updated_at_utc=? WHERE job_id=?""", (redact(message)[:900], klass, iso(now_utc()), job_id))
+    _event(con, job_id, None, "MANUAL_REVIEW", rid, f"{klass}: {redact(message)[:300]}")
 
 
 def skip(con, job_id, rid, why):
     con.execute("UPDATE jobs SET state='SKIPPED',last_error=?,updated_at_utc=? WHERE job_id=?",
-                (why[:400], iso(now_utc()), job_id))
-    _event(con, job_id, None, "SKIPPED", rid, why[:400])
+                (redact(why)[:400], iso(now_utc()), job_id))
+    _event(con, job_id, None, "SKIPPED", rid, redact(why)[:400])
 
 
 def recover_stale(con, rid, minutes=30):
@@ -338,4 +338,4 @@ def published_for_day_multi(con, keys, start_utc, end_utc, exclude_job=None) -> 
 
 def _event(con, job_id, frm, to, rid, detail=""):
     con.execute("""INSERT INTO job_events(job_id,at_utc,from_state,to_state,run_id,detail)
-        VALUES(?,?,?,?,?,?)""", (job_id, iso(now_utc()), frm, to, rid, detail))
+        VALUES(?,?,?,?,?,?)""", (job_id, iso(now_utc()), frm, to, rid, redact(detail)))

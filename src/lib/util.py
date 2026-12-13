@@ -1,9 +1,110 @@
 """Shared helpers: time, IDs, logging, error classification, HTTP with retries."""
-import hashlib, json, logging, os, random, sys, time
+import hashlib, json, logging, os, random, re, sys, time
 from datetime import datetime, timezone
 import requests
 
 LOG = logging.getLogger("cn")
+
+
+# ------------------------------------------------------------------ secrets never leave a run
+# This repository is PUBLIC. Anything written to a log, to the ledger (last_error) or to an
+# exported CSV is readable by anyone. redact() removes token-looking text first.
+_PARAM_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9_])(access_token|refresh_token|id_token|client_secret|app_secret|"
+    r"api_key|apikey|token|secret|password|passwd|signature|x-amz-signature|x-amz-credential|"
+    r"x-amz-security-token|key)=([^&\s\"'<>#]{6,})")
+_JSON_RE = re.compile(
+    r'(?i)("(?:[a-z_]*token|client_secret|app_secret|private_key|password|api_key)"\s*:\s*")'
+    r'[^"]+(")')
+_BEARER_RE = re.compile(r"(?i)\b(bearer|oauth|basic)\s+[A-Za-z0-9._~+/=\-]{12,}")
+_HEADER_RE = re.compile(
+    r"(?i)(authorization|x-api-key|x-goog-api-key)([\"']?\s*[:=]\s*[\"']?)[^\s\"',}]{8,}")
+_SHAPES = [
+    re.compile(r"EAA[A-Za-z0-9]{20,}"),                                  # Meta
+    re.compile(r"ya29\.[A-Za-z0-9._\-]{20,}"),                           # Google access
+    re.compile(r"1//[A-Za-z0-9._\-]{20,}"),                               # Google refresh
+    re.compile(r"AIza[0-9A-Za-z_\-]{30,}"),                               # Google API key
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"),  # GitHub
+    re.compile(r"pina_[A-Za-z0-9]{20,}"),                                # Pinterest
+    re.compile(r"\b(?:act|clt|rft)\.[A-Za-z0-9._\-]{20,}"),               # TikTok
+    re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]*"),  # JWT
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)",
+               re.S),
+]
+_SECRET_NAME = re.compile(r"(TOKEN|SECRET|PASSWORD|API_KEY|_KEY$|_JSON$)")
+_secret_cache = []
+
+
+def _env_secrets():
+    """Exact values of this run's secrets (so even an odd-looking one is hidden)."""
+    if _secret_cache:
+        return _secret_cache[0]
+    vals = set()
+    for k, v in os.environ.items():
+        if not v or "PUBLIC" in k or not _SECRET_NAME.search(k):
+            continue
+        if len(v) >= 12 and "\n" not in v.strip():
+            vals.add(v)
+        if k.endswith("_JSON"):                      # secrets that hold a JSON document
+            try:
+                def walk(x, key=""):
+                    if isinstance(x, str):
+                        if (len(x) >= 20 and re.search(r"(?i)token|secret|private_key|password|key", key)
+                                and not re.search(r"(?i)uri|url", key)):
+                            vals.add(x)
+                            for line in x.splitlines():          # a PEM key: hide every line
+                                if len(line.strip()) >= 20 and "-----" not in line:
+                                    vals.add(line.strip())
+                    elif isinstance(x, dict):
+                        for k2, y in x.items():
+                            walk(y, str(k2))
+                    elif isinstance(x, list):
+                        for y in x:
+                            walk(y, key)
+                walk(json.loads(v))
+            except Exception:
+                pass
+    out = sorted(vals, key=len, reverse=True)
+    _secret_cache.append(out)
+    return out
+
+
+def redact(text):
+    """Hide tokens / keys / passwords in text. Never raises (on a bug it returns the text)."""
+    if not isinstance(text, str) or not text:
+        return text
+    try:
+        for v in _env_secrets():
+            if v in text:
+                text = text.replace(v, "***")
+        text = _PARAM_RE.sub(lambda m: m.group(1) + "=***", text)
+        text = _JSON_RE.sub(lambda m: m.group(1) + "***" + m.group(2), text)
+        text = _HEADER_RE.sub(lambda m: m.group(1) + m.group(2) + "***", text)
+        text = _BEARER_RE.sub(lambda m: m.group(1) + " ***", text)
+        for rx in _SHAPES:
+            text = rx.sub("***", text)
+    except Exception:
+        pass
+    return text
+
+
+class _RedactFilter(logging.Filter):
+    def filter(self, record):
+        try:
+            record.msg = redact(record.getMessage())
+            record.args = ()
+        except Exception:
+            pass
+        return True
+
+
+class _RedactingFormatter(logging.Formatter):
+    """Also covers tracebacks (they can contain the full request address)."""
+    def format(self, record):
+        return redact(super().format(record))
+
+
+LOG.addFilter(_RedactFilter())
 
 
 def setup_logging():
@@ -12,6 +113,8 @@ def setup_logging():
         stream=sys.stdout, level=level,
         format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S",
     )
+    for h in logging.getLogger().handlers:
+        h.setFormatter(_RedactingFormatter("%(asctime)s %(levelname)-7s %(message)s", "%H:%M:%S"))
     return LOG
 
 
@@ -111,8 +214,9 @@ def backoff_seconds(attempts: int, klass: str) -> int:
 
 class ApiError(Exception):
     def __init__(self, status, body, where=""):
+        self.klass = classify(status, body)                  # decided on the REAL text
+        body = redact(body) if isinstance(body, str) else body   # then hidden everywhere
         self.status, self.body, self.where = status, body, where
-        self.klass = classify(status, body)
         super().__init__(f"[{where}] HTTP {status} ({self.klass}): {str(body)[:400]}")
 
 
