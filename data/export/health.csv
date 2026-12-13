@@ -1,71 +1,80 @@
 ﻿item,platform,category,status,detail
-02-nature.fb,facebook,02-nature,OK,page 'Solora'
-02-nature.ig,instagram,02-nature,OK,@soloraah
-01-songbd.fb,facebook,01-songbd,OK,page 'Surbela'
-01-songbd.ig,instagram,01-songbd,OK,@surbelaa
-01-rich_lifestyle.fb,facebook,01-rich_lifestyle,OK,page 'Ryan Mitchell'
-01-rich_lifestyle.ig,instagram,01-rich_lifestyle,OK,@richby.choice
-01-quotes.fb,facebook,01-quotes,OK,page 'Inner Words'
-01-quotes.ig,instagram,01-quotes,OK,@innnerword
-02-quotes.fb,facebook,02-quotes,OK,page 'Quiet Echoes'
-02-quotes.ig,instagram,02-quotes,OK,@quietechooess
-01-media_shots.fb,facebook,01-media_shots,OK,page 'SceneStar BD'
-01-media_shots.ig,instagram,01-media_shots,OK,@scenestarbd
-01-Personal-Finance.fb,facebook,01-Personal-Finance,OK,page 'Penny Draft'
-01-Personal-Finance.ig,instagram,01-Personal-Finance,OK,@pennydraftco
-02-Personal-Finance.fb,facebook,02-Personal-Finance,OK,page 'Balance Down'
-02-Personal-Finance.ig,instagram,02-Personal-Finance,OK,@balance.down
-03-Personal-Finance.fb,facebook,03-Personal-Finance,OK,page 'Zero Owed Era'
-03-Personal-Finance.ig,instagram,03-Personal-Finance,OK,@zeroowedera
-06-Personal-Finance.ig,instagram,06-Personal-Finance,OK,@thepocketritual
-01-pera.fb,facebook,01-pera,OK,page 'Mis Peraa'
-01-pera.ig,instagram,01-pera,OK,@misperaa
-01-rupa.fb,facebook,01-rupa,OK,page 'Mis Rupa'
-01-rupa.ig,instagram,01-rupa,OK,@misrupaaa
-01-mahi.fb,facebook,01-mahi,OK,page 'Mis Mahi'
-01-mahi.ig,instagram,01-mahi,OK,@_mis.mahi_
-01-esmitaesrat.fb,facebook,01-esmitaesrat,OK,page 'Mis Israat'
-01-esmitaesrat.ig,instagram,01-esmitaesrat,OK,@israatxo
-01-sheikhmira.fb,facebook,01-sheikhmira,OK,page 'Mis Mira'
-01-sheikhmira.ig,instagram,01-sheikhmira,OK,@mismiraxo
-05-Problem-Solving-Ecommerce.fb,facebook,05-Problem-Solving-Ecommerce,OK,page 'Tidy Theory'
-05-Problem-Solving-Ecommerce.ig,instagram,05-Problem-Solving-Ecommerce,OK,@tidytheoryy
-02-motivation.fb,facebook,02-motivation,OK,page 'Do It Anyway'
-02-motivation.ig,instagram,02-motivation,OK,@theanywayrule
-01-ruthlee.fb,facebook,01-ruthlee,OK,page 'Mis Lee'
-01-ruthlee.ig,instagram,01-ruthlee,OK,@itsmisleee
-01-lenapolanski.fb,facebook,01-lenapolanski,OK,page 'Mis Lena'
-01-lenapolanski.ig,instagram,01-lenapolanski,OK,@lenaoffdutyy
-01-service-dev.fb,facebook,01-service-dev,OK,page 'Build Mode On'
-01-service-dev.ig,instagram,01-service-dev,OK,@prompt2products
-02-service-dev.fb,facebook,02-service-dev,OK,page 'Shipped by Night'
-02-service-dev.ig,instagram,02-service-dev,OK,@shippedbynight
-01-Problem-Solving-Ecommerce.fb,facebook,01-Problem-Solving-Ecommerce,OK,page 'Handy Little Find'
-01-Problem-Solving-Ecommerce.ig,instagram,01-Problem-Solving-Ecommerce,OK,@handylittlefind
-01-neha.fb,facebook,01-neha,OK,page 'Rodrikaa Ruby '
-01-neha.ig,instagram,01-neha,OK,@misnehaxo
-03-keyapayel.fb,facebook,03-keyapayel,OK,page 'Keya Akter Payel'
-03-keyapayel.ig,instagram,03-keyapayel,OK,@keyapayei
-02-keyapayel.fb,facebook,02-keyapayel,OK,page 'Keya Payel'
-02-keyapayel.ig,instagram,02-keyapayel,OK,@miskeyaapayel
-01-keyapayel.fb,facebook,01-keyapayel,OK,page 'Keya Aktar Payel'
-01-keyapayel.ig,instagram,01-keyapayel,OK,@keyapyl
-01-totini.fb,facebook,01-totini,OK,page 'Tanjim Saiyara Totini'
-01-totini.ig,instagram,01-totini,OK,@mistotini
-02-totini.fb,facebook,02-totini,OK,page 'Tanjiim Saiyara Totini'
-02-totini.ig,instagram,02-totini,OK,@mistotinii
-03-totini.fb,facebook,03-totini,OK,page 'Tanjim Saiyarh Totini'
-03-totini.ig,instagram,03-totini,OK,@tnjmtotni
-05-media_shots.fb,facebook,05-media_shots,OK,page 'Flashbulbtv'
-05-media_shots.ig,instagram,05-media_shots,OK,@flashbulbtv
-07-Problem-Solving-Ecommerce.fb,facebook,07-Problem-Solving-Ecommerce,OK,page 'The Clean Trick'
-07-Problem-Solving-Ecommerce.ig,instagram,07-Problem-Solving-Ecommerce,OK,@thecleantrick
-03-Problem-Solving-Ecommerce.fb,facebook,03-Problem-Solving-Ecommerce,OK,page 'Shelf Worthy'
-03-Problem-Solving-Ecommerce.ig,instagram,03-Problem-Solving-Ecommerce,OK,@theshelfworthy
-02-Problem-Solving-Ecommerce.fb,facebook,02-Problem-Solving-Ecommerce,OK,page 'Neat Streak'
-02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,@neatstreakc
-system:ledger-size,,,OK,25.8 MB (GitHub refuses files over 100 MB). 
-system:publish-speed,,,OK,last 5 runs 33s vs usual 39s
-system:plan-speed,,,OK,last 5 runs 67s vs usual 170s
+02-nature.fb,facebook,02-nature,OK,page OK
+02-nature.ig,instagram,02-nature,OK,account OK
+01-songbd.fb,facebook,01-songbd,OK,page OK
+01-songbd.ig,instagram,01-songbd,OK,account OK
+01-rich_lifestyle.fb,facebook,01-rich_lifestyle,OK,page OK
+01-rich_lifestyle.ig,instagram,01-rich_lifestyle,OK,account OK
+01-quotes.fb,facebook,01-quotes,OK,page OK
+01-quotes.ig,instagram,01-quotes,OK,account OK
+02-quotes.fb,facebook,02-quotes,OK,page OK
+02-quotes.ig,instagram,02-quotes,OK,account OK
+01-media_shots.fb,facebook,01-media_shots,OK,page OK
+01-media_shots.ig,instagram,01-media_shots,OK,account OK
+01-Personal-Finance.fb,facebook,01-Personal-Finance,OK,page OK
+01-Personal-Finance.ig,instagram,01-Personal-Finance,OK,account OK
+02-Personal-Finance.fb,facebook,02-Personal-Finance,OK,page OK
+02-Personal-Finance.ig,instagram,02-Personal-Finance,OK,account OK
+03-Personal-Finance.fb,facebook,03-Personal-Finance,OK,page OK
+03-Personal-Finance.ig,instagram,03-Personal-Finance,OK,account OK
+06-Personal-Finance.ig,instagram,06-Personal-Finance,OK,account OK
+01-pera.fb,facebook,01-pera,OK,page OK
+01-pera.ig,instagram,01-pera,OK,account OK
+01-rupa.fb,facebook,01-rupa,OK,page OK
+01-rupa.ig,instagram,01-rupa,OK,account OK
+01-mahi.fb,facebook,01-mahi,OK,page OK
+01-mahi.ig,instagram,01-mahi,OK,account OK
+01-esmitaesrat.fb,facebook,01-esmitaesrat,OK,page OK
+01-esmitaesrat.ig,instagram,01-esmitaesrat,OK,account OK
+01-sheikhmira.fb,facebook,01-sheikhmira,OK,page OK
+01-sheikhmira.ig,instagram,01-sheikhmira,OK,account OK
+05-Problem-Solving-Ecommerce.fb,facebook,05-Problem-Solving-Ecommerce,OK,page OK
+05-Problem-Solving-Ecommerce.ig,instagram,05-Problem-Solving-Ecommerce,OK,account OK
+02-motivation.fb,facebook,02-motivation,OK,page OK
+02-motivation.ig,instagram,02-motivation,OK,account OK
+01-ruthlee.fb,facebook,01-ruthlee,OK,page OK
+01-ruthlee.ig,instagram,01-ruthlee,OK,account OK
+01-lenapolanski.fb,facebook,01-lenapolanski,OK,page OK
+01-lenapolanski.ig,instagram,01-lenapolanski,OK,account OK
+01-service-dev.fb,facebook,01-service-dev,OK,page OK
+01-service-dev.ig,instagram,01-service-dev,OK,account OK
+02-service-dev.fb,facebook,02-service-dev,OK,page OK
+02-service-dev.ig,instagram,02-service-dev,OK,account OK
+01-Problem-Solving-Ecommerce.fb,facebook,01-Problem-Solving-Ecommerce,OK,page OK
+01-Problem-Solving-Ecommerce.ig,instagram,01-Problem-Solving-Ecommerce,OK,account OK
+01-neha.fb,facebook,01-neha,OK,page OK
+01-neha.ig,instagram,01-neha,OK,account OK
+03-keyapayel.fb,facebook,03-keyapayel,OK,page OK
+03-keyapayel.ig,instagram,03-keyapayel,OK,account OK
+02-keyapayel.fb,facebook,02-keyapayel,OK,page OK
+02-keyapayel.ig,instagram,02-keyapayel,OK,account OK
+01-keyapayel.fb,facebook,01-keyapayel,OK,page OK
+01-keyapayel.ig,instagram,01-keyapayel,OK,account OK
+01-totini.fb,facebook,01-totini,OK,page OK
+01-totini.ig,instagram,01-totini,OK,account OK
+02-totini.fb,facebook,02-totini,OK,page OK
+02-totini.ig,instagram,02-totini,OK,account OK
+03-totini.fb,facebook,03-totini,OK,page OK
+03-totini.ig,instagram,03-totini,OK,account OK
+05-media_shots.fb,facebook,05-media_shots,OK,page OK
+05-media_shots.ig,instagram,05-media_shots,OK,account OK
+07-Problem-Solving-Ecommerce.fb,facebook,07-Problem-Solving-Ecommerce,OK,page OK
+07-Problem-Solving-Ecommerce.ig,instagram,07-Problem-Solving-Ecommerce,OK,account OK
+03-Problem-Solving-Ecommerce.fb,facebook,03-Problem-Solving-Ecommerce,OK,page OK
+03-Problem-Solving-Ecommerce.ig,instagram,03-Problem-Solving-Ecommerce,OK,account OK
+02-Problem-Solving-Ecommerce.fb,facebook,02-Problem-Solving-Ecommerce,OK,page OK
+02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,account OK
+system:ledger-size,,,OK,28.3 MB (GitHub refuses files over 100 MB). 
+system:ledger-table:content,,,OK,"38,015 rows, 21.9 MB (with its indexes)"
+system:ledger-table:jobs,,,OK,"5,628 rows, 4.2 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"16,547 rows, 1.9 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"1,089 rows, 0.2 MB (with its indexes)"
+system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
+system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
+system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
+system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
+system:ledger-growth,,,OK,about 212 new posts a day; those alone add roughly 57 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:publish-speed,,,OK,last 5 runs 60s vs usual 1s
+system:plan-speed,,,OK,last 5 runs 37s vs usual 150s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 25s
 system:pinterest-tier,pinterest,,OK,standard
