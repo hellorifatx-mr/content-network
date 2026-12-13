@@ -2809,6 +2809,50 @@
       "photo_days": "",
       "carousel_days": "",
       "story_days": ""
+    },
+    {
+      "account_key": "01-Personal-Finance.fb2",
+      "category_code": "01-Personal-Finance",
+      "platform": "facebook",
+      "brand_name": "Penny Draft Co",
+      "platform_id": "1555455524324080",
+      "status": "active",
+      "api_status": "connected",
+      "token_ref": "META_SYSTEM_TOKEN",
+      "daily_cap": "5",
+      "daily_cap_total": "",
+      "board_section_id": "",
+      "photo_rate": "",
+      "carousel_rate": "",
+      "story_rate": "",
+      "photo_hours": "",
+      "carousel_hours": "",
+      "story_hours": "",
+      "photo_days": "",
+      "carousel_days": "",
+      "story_days": ""
+    },
+    {
+      "account_key": "01-Personal-Finance.ig2",
+      "category_code": "01-Personal-Finance",
+      "platform": "instagram",
+      "brand_name": "Penny Draft Co",
+      "platform_id": "17841464992459789",
+      "status": "active",
+      "api_status": "connected",
+      "token_ref": "META_SYSTEM_TOKEN",
+      "daily_cap": "5",
+      "daily_cap_total": "",
+      "board_section_id": "",
+      "photo_rate": "",
+      "carousel_rate": "",
+      "story_rate": "",
+      "photo_hours": "",
+      "carousel_hours": "",
+      "story_hours": "",
+      "photo_days": "",
+      "carousel_days": "",
+      "story_days": ""
     }
   ],
   "platform_specs": [
@@ -2873,6 +2917,6 @@
       "mode": "scheduled"
     }
   ],
-  "loaded_at": "2026-12-13T17:02:31Z",
+  "loaded_at": "2026-12-13T17:35:54Z",
   "warnings": []
 }
