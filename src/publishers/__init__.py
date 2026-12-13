@@ -1,4 +1,5 @@
 from . import facebook, instagram, pinterest, tiktok, youtube
+from . import instagram_story, facebook_story          # Page 23
 
 REGISTRY = {
     "facebook": facebook,
@@ -6,6 +7,8 @@ REGISTRY = {
     "pinterest": pinterest,
     "tiktok": tiktok,
     "youtube": youtube,
+    "instagram_story": instagram_story,
+    "facebook_story": facebook_story,
 }
 
 
