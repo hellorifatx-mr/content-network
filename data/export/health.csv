@@ -1,8 +1,6 @@
 ﻿item,platform,category,status,detail
 02-nature.fb,facebook,02-nature,OK,page OK
-02-nature.ig,instagram,02-nature,OK,account OK
-01-songbd.fb,facebook,01-songbd,OK,page OK
-01-songbd.ig,instagram,01-songbd,OK,account OK
+02-nature.ig,instagram,02-nature,PROBLEM,"[health.ig] HTTP 400 (MEDIA): {""error"":{""message"":""Unsupported get request. Object with ID '17841422728220971' does not exist, cannot be loaded due to missing p"
 01-rich_lifestyle.fb,facebook,01-rich_lifestyle,OK,page OK
 01-rich_lifestyle.ig,instagram,01-rich_lifestyle,OK,account OK
 01-quotes.fb,facebook,01-quotes,OK,page OK
@@ -32,10 +30,6 @@
 05-Problem-Solving-Ecommerce.ig,instagram,05-Problem-Solving-Ecommerce,OK,account OK
 02-motivation.fb,facebook,02-motivation,OK,page OK
 02-motivation.ig,instagram,02-motivation,OK,account OK
-01-ruthlee.fb,facebook,01-ruthlee,OK,page OK
-01-ruthlee.ig,instagram,01-ruthlee,PROBLEM,"[health.ig] HTTP 400 (MEDIA): {""error"":{""message"":""Unsupported get request. Object with ID '17841438153888178' does not exist, cannot be loaded due to missing p"
-01-lenapolanski.fb,facebook,01-lenapolanski,OK,page OK
-01-lenapolanski.ig,instagram,01-lenapolanski,PROBLEM,"[health.ig] HTTP 400 (MEDIA): {""error"":{""message"":""Unsupported get request. Object with ID '17841480828044394' does not exist, cannot be loaded due to missing p"
 01-service-dev.fb,facebook,01-service-dev,OK,page OK
 01-service-dev.ig,instagram,01-service-dev,OK,account OK
 02-service-dev.fb,facebook,02-service-dev,OK,page OK
@@ -66,17 +60,17 @@
 02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,account OK
 01-Personal-Finance.fb2,facebook,01-Personal-Finance,OK,page OK
 01-Personal-Finance.ig2,instagram,01-Personal-Finance,OK,account OK
-system:ledger-size,,,OK,28.7 MB (GitHub refuses files over 100 MB). 
+system:ledger-size,,,OK,29.0 MB (GitHub refuses files over 100 MB). 
 system:ledger-table:content,,,OK,"38,015 rows, 22.0 MB (with its indexes)"
-system:ledger-table:jobs,,,OK,"5,861 rows, 4.4 MB (with its indexes)"
-system:ledger-table:job_events,,,OK,"17,446 rows, 2.1 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"1,123 rows, 0.2 MB (with its indexes)"
+system:ledger-table:jobs,,,OK,"6,070 rows, 4.5 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"18,124 rows, 2.1 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"1,157 rows, 0.2 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 224 new posts a day; those alone add roughly 61 MB a year (before gzip). Old logs are archived by 'maintain'.
-system:publish-speed,,,OK,last 5 runs 129s vs usual 70s
-system:plan-speed,,,WARN,last 5 runs 554s vs usual 143s
+system:ledger-growth,,,OK,about 231 new posts a day; those alone add roughly 63 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:publish-speed,,,OK,last 5 runs 56s vs usual 86s
+system:plan-speed,,,WARN,last 5 runs 619s vs usual 77s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 25s
 system:pinterest-tier,pinterest,,OK,standard
