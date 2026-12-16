@@ -1276,7 +1276,7 @@
       "platform": "facebook",
       "brand_name": "Solora",
       "platform_id": "1346513845215559",
-      "status": "active",
+      "status": "restricted",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -1298,7 +1298,7 @@
       "platform": "instagram",
       "brand_name": "Solora",
       "platform_id": "17841422728220971",
-      "status": "active",
+      "status": "restricted",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -2917,6 +2917,6 @@
       "mode": "scheduled"
     }
   ],
-  "loaded_at": "2026-12-16T18:02:32Z",
+  "loaded_at": "2026-12-16T19:02:38Z",
   "warnings": []
 }
