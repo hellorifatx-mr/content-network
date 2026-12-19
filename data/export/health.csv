@@ -32,8 +32,6 @@
 01-service-dev.ig,instagram,01-service-dev,OK,account OK
 02-service-dev.fb,facebook,02-service-dev,OK,page OK
 02-service-dev.ig,instagram,02-service-dev,OK,account OK
-01-Problem-Solving-Ecommerce.fb,facebook,01-Problem-Solving-Ecommerce,OK,page OK
-01-Problem-Solving-Ecommerce.ig,instagram,01-Problem-Solving-Ecommerce,OK,account OK
 01-neha.fb,facebook,01-neha,OK,page OK
 01-neha.ig,instagram,01-neha,OK,account OK
 03-keyapayel.fb,facebook,03-keyapayel,OK,page OK
@@ -58,17 +56,17 @@
 02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,account OK
 01-Personal-Finance.fb2,facebook,01-Personal-Finance,OK,page OK
 01-Personal-Finance.ig2,instagram,01-Personal-Finance,OK,account OK
-system:ledger-size,,,OK,29.7 MB (GitHub refuses files over 100 MB). 
+system:ledger-size,,,OK,29.9 MB (GitHub refuses files over 100 MB). 
 system:ledger-table:content,,,OK,"38,015 rows, 22.0 MB (with its indexes)"
-system:ledger-table:jobs,,,OK,"6,685 rows, 5.0 MB (with its indexes)"
-system:ledger-table:job_events,,,OK,"19,858 rows, 2.4 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"1,237 rows, 0.3 MB (with its indexes)"
+system:ledger-table:jobs,,,OK,"6,888 rows, 5.1 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"20,467 rows, 2.4 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"1,271 rows, 0.3 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 214 new posts a day; those alone add roughly 58 MB a year (before gzip). Old logs are archived by 'maintain'.
-system:publish-speed,,,OK,last 5 runs 46s vs usual 0s
+system:ledger-growth,,,OK,about 212 new posts a day; those alone add roughly 58 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:publish-speed,,,OK,last 5 runs 35s vs usual 0s
 system:plan-speed,,,WARN,last 5 runs 125s vs usual 0s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 25s
 system:pinterest-tier,pinterest,,OK,standard
