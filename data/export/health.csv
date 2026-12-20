@@ -49,24 +49,24 @@
 05-media_shots.fb,facebook,05-media_shots,OK,page OK
 05-media_shots.ig,instagram,05-media_shots,OK,account OK
 07-Problem-Solving-Ecommerce.fb,facebook,07-Problem-Solving-Ecommerce,OK,page OK
-07-Problem-Solving-Ecommerce.ig,instagram,07-Problem-Solving-Ecommerce,OK,account OK
+07-Problem-Solving-Ecommerce.ig,instagram,07-Problem-Solving-Ecommerce,PROBLEM,"[health.ig] HTTP 400 (MEDIA): {""error"":{""message"":""Unsupported get request. Object with ID '17841469960177831' does not exist, cannot be loaded due to missing p"
 03-Problem-Solving-Ecommerce.fb,facebook,03-Problem-Solving-Ecommerce,OK,page OK
 03-Problem-Solving-Ecommerce.ig,instagram,03-Problem-Solving-Ecommerce,OK,account OK
 02-Problem-Solving-Ecommerce.fb,facebook,02-Problem-Solving-Ecommerce,OK,page OK
 02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,account OK
 01-Personal-Finance.fb2,facebook,01-Personal-Finance,OK,page OK
 01-Personal-Finance.ig2,instagram,01-Personal-Finance,OK,account OK
-system:ledger-size,,,OK,29.9 MB (GitHub refuses files over 100 MB). 
+system:ledger-size,,,OK,30.2 MB (GitHub refuses files over 100 MB). 
 system:ledger-table:content,,,OK,"38,015 rows, 22.0 MB (with its indexes)"
-system:ledger-table:jobs,,,OK,"6,888 rows, 5.1 MB (with its indexes)"
-system:ledger-table:job_events,,,OK,"20,467 rows, 2.4 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"1,271 rows, 0.3 MB (with its indexes)"
+system:ledger-table:jobs,,,OK,"7,091 rows, 5.3 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"21,076 rows, 2.5 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"1,305 rows, 0.3 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 212 new posts a day; those alone add roughly 58 MB a year (before gzip). Old logs are archived by 'maintain'.
-system:publish-speed,,,OK,last 5 runs 35s vs usual 0s
-system:plan-speed,,,WARN,last 5 runs 125s vs usual 0s
+system:ledger-growth,,,OK,about 209 new posts a day; those alone add roughly 57 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:publish-speed,,,OK,last 5 runs 39s vs usual 0s
+system:plan-speed,,,OK,last 5 runs 94s vs usual 0s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 25s
 system:pinterest-tier,pinterest,,OK,standard
