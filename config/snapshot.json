@@ -717,7 +717,7 @@
     {
       "category_code": "01-neha",
       "display_name": "Mis Neha",
-      "enabled": "TRUE",
+      "enabled": "FALSE",
       "platforms": "facebook,instagram",
       "posts_per_day": "4",
       "post_hours": "09, 14, 19, 22",
@@ -2020,7 +2020,7 @@
       "platform": "facebook",
       "brand_name": "Mis Neha",
       "platform_id": "655209067668480",
-      "status": "active",
+      "status": "paused",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -2042,7 +2042,7 @@
       "platform": "instagram",
       "brand_name": "Mis Neha",
       "platform_id": "17841460337711809",
-      "status": "active",
+      "status": "paused",
       "api_status": "connected",
       "token_ref": "META_SYSTEM_TOKEN",
       "daily_cap": "5",
@@ -2605,6 +2605,6 @@
       "mode": "scheduled"
     }
   ],
-  "loaded_at": "2026-12-21T18:02:42Z",
+  "loaded_at": "2026-12-21T19:02:34Z",
   "warnings": []
 }
