@@ -54,17 +54,17 @@
 02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,account OK
 01-Personal-Finance.fb2,facebook,01-Personal-Finance,OK,page OK
 01-Personal-Finance.ig2,instagram,01-Personal-Finance,OK,account OK
-system:ledger-size,,,OK,28.9 MB (GitHub refuses files over 100 MB). 
+system:ledger-size,,,OK,29.1 MB (GitHub refuses files over 100 MB). 
 system:ledger-table:content,,,OK,"38,015 rows, 20.8 MB (with its indexes)"
-system:ledger-table:jobs,,,OK,"7,489 rows, 5.4 MB (with its indexes)"
-system:ledger-table:job_events,,,OK,"19,794 rows, 2.3 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"915 rows, 0.2 MB (with its indexes)"
+system:ledger-table:jobs,,,OK,"7,684 rows, 5.5 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"20,381 rows, 2.4 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"948 rows, 0.2 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 203 new posts a day; those alone add roughly 54 MB a year (before gzip). Old logs are archived by 'maintain'.
-system:publish-speed,,,OK,last 5 runs 37s vs usual 0s
-system:plan-speed,,,OK,last 5 runs 113s vs usual 0s
+system:ledger-growth,,,OK,about 201 new posts a day; those alone add roughly 53 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:publish-speed,,,OK,last 5 runs 31s vs usual 0s
+system:plan-speed,,,WARN,last 5 runs 121s vs usual 0s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 26s
 system:pinterest-tier,pinterest,,OK,standard
