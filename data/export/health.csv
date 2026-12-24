@@ -1,70 +1,70 @@
 ﻿item,platform,category,status,detail
-01-rich_lifestyle.fb,facebook,01-rich_lifestyle,OK,page OK
+01-rich_lifestyle.fb,facebook,01-rich_lifestyle,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-rich_lifestyle.ig,instagram,01-rich_lifestyle,OK,account OK
-01-quotes.fb,facebook,01-quotes,OK,page OK
+01-quotes.fb,facebook,01-quotes,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-quotes.ig,instagram,01-quotes,OK,account OK
-02-quotes.fb,facebook,02-quotes,OK,page OK
+02-quotes.fb,facebook,02-quotes,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 02-quotes.ig,instagram,02-quotes,OK,account OK
 01-media_shots.fb,facebook,01-media_shots,OK,page OK
 01-media_shots.ig,instagram,01-media_shots,OK,account OK
-01-Personal-Finance.fb,facebook,01-Personal-Finance,OK,page OK
+01-Personal-Finance.fb,facebook,01-Personal-Finance,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-Personal-Finance.ig,instagram,01-Personal-Finance,OK,account OK
-02-Personal-Finance.fb,facebook,02-Personal-Finance,OK,page OK
+02-Personal-Finance.fb,facebook,02-Personal-Finance,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 02-Personal-Finance.ig,instagram,02-Personal-Finance,OK,account OK
-03-Personal-Finance.fb,facebook,03-Personal-Finance,OK,page OK
+03-Personal-Finance.fb,facebook,03-Personal-Finance,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 03-Personal-Finance.ig,instagram,03-Personal-Finance,OK,account OK
 06-Personal-Finance.ig,instagram,06-Personal-Finance,OK,account OK
-01-pera.fb,facebook,01-pera,OK,page OK
+01-pera.fb,facebook,01-pera,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-pera.ig,instagram,01-pera,OK,account OK
-01-rupa.fb,facebook,01-rupa,OK,page OK
+01-rupa.fb,facebook,01-rupa,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-rupa.ig,instagram,01-rupa,OK,account OK
-01-mahi.fb,facebook,01-mahi,OK,page OK
+01-mahi.fb,facebook,01-mahi,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-mahi.ig,instagram,01-mahi,OK,account OK
-01-esmitaesrat.fb,facebook,01-esmitaesrat,OK,page OK
+01-esmitaesrat.fb,facebook,01-esmitaesrat,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-esmitaesrat.ig,instagram,01-esmitaesrat,OK,account OK
-01-sheikhmira.fb,facebook,01-sheikhmira,OK,page OK
+01-sheikhmira.fb,facebook,01-sheikhmira,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-sheikhmira.ig,instagram,01-sheikhmira,OK,account OK
-05-Problem-Solving-Ecommerce.fb,facebook,05-Problem-Solving-Ecommerce,OK,page OK
+05-Problem-Solving-Ecommerce.fb,facebook,05-Problem-Solving-Ecommerce,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 05-Problem-Solving-Ecommerce.ig,instagram,05-Problem-Solving-Ecommerce,OK,account OK
-02-motivation.fb,facebook,02-motivation,OK,page OK
+02-motivation.fb,facebook,02-motivation,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 02-motivation.ig,instagram,02-motivation,OK,account OK
-01-service-dev.fb,facebook,01-service-dev,OK,page OK
+01-service-dev.fb,facebook,01-service-dev,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-service-dev.ig,instagram,01-service-dev,OK,account OK
-02-service-dev.fb,facebook,02-service-dev,OK,page OK
+02-service-dev.fb,facebook,02-service-dev,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 02-service-dev.ig,instagram,02-service-dev,OK,account OK
-03-keyapayel.fb,facebook,03-keyapayel,OK,page OK
+03-keyapayel.fb,facebook,03-keyapayel,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 03-keyapayel.ig,instagram,03-keyapayel,OK,account OK
-02-keyapayel.fb,facebook,02-keyapayel,OK,page OK
+02-keyapayel.fb,facebook,02-keyapayel,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 02-keyapayel.ig,instagram,02-keyapayel,OK,account OK
-01-keyapayel.fb,facebook,01-keyapayel,OK,page OK
+01-keyapayel.fb,facebook,01-keyapayel,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-keyapayel.ig,instagram,01-keyapayel,OK,account OK
-01-totini.fb,facebook,01-totini,OK,page OK
+01-totini.fb,facebook,01-totini,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-totini.ig,instagram,01-totini,OK,account OK
-02-totini.fb,facebook,02-totini,OK,page OK
+02-totini.fb,facebook,02-totini,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 02-totini.ig,instagram,02-totini,OK,account OK
 03-totini.fb,facebook,03-totini,OK,page OK
 03-totini.ig,instagram,03-totini,OK,account OK
-05-media_shots.fb,facebook,05-media_shots,OK,page OK
+05-media_shots.fb,facebook,05-media_shots,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 05-media_shots.ig,instagram,05-media_shots,OK,account OK
-07-Problem-Solving-Ecommerce.fb,facebook,07-Problem-Solving-Ecommerce,OK,page OK
+07-Problem-Solving-Ecommerce.fb,facebook,07-Problem-Solving-Ecommerce,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 07-Problem-Solving-Ecommerce.ig,instagram,07-Problem-Solving-Ecommerce,PROBLEM,"[health.ig] HTTP 400 (MEDIA): {""error"":{""message"":""Unsupported get request. Object with ID '17841469960177831' does not exist, cannot be loaded due to missing p"
-03-Problem-Solving-Ecommerce.fb,facebook,03-Problem-Solving-Ecommerce,OK,page OK
+03-Problem-Solving-Ecommerce.fb,facebook,03-Problem-Solving-Ecommerce,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 03-Problem-Solving-Ecommerce.ig,instagram,03-Problem-Solving-Ecommerce,OK,account OK
-02-Problem-Solving-Ecommerce.fb,facebook,02-Problem-Solving-Ecommerce,OK,page OK
+02-Problem-Solving-Ecommerce.fb,facebook,02-Problem-Solving-Ecommerce,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,account OK
-01-Personal-Finance.fb2,facebook,01-Personal-Finance,OK,page OK
+01-Personal-Finance.fb2,facebook,01-Personal-Finance,PROBLEM,"[fb.page_token] HTTP 400 (AUTH): {""error"":{""message"":""(#10) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not"
 01-Personal-Finance.ig2,instagram,01-Personal-Finance,OK,account OK
-system:ledger-size,,,OK,29.1 MB (GitHub refuses files over 100 MB). 
+system:ledger-size,,,OK,29.3 MB (GitHub refuses files over 100 MB). 
 system:ledger-table:content,,,OK,"38,015 rows, 20.8 MB (with its indexes)"
-system:ledger-table:jobs,,,OK,"7,684 rows, 5.5 MB (with its indexes)"
-system:ledger-table:job_events,,,OK,"20,381 rows, 2.4 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"948 rows, 0.2 MB (with its indexes)"
+system:ledger-table:jobs,,,OK,"7,879 rows, 5.7 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"20,966 rows, 2.5 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"981 rows, 0.2 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 201 new posts a day; those alone add roughly 53 MB a year (before gzip). Old logs are archived by 'maintain'.
-system:publish-speed,,,OK,last 5 runs 31s vs usual 0s
-system:plan-speed,,,WARN,last 5 runs 121s vs usual 0s
+system:ledger-growth,,,OK,about 200 new posts a day; those alone add roughly 53 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:publish-speed,,,OK,last 5 runs 23s vs usual 0s
+system:plan-speed,,,OK,last 5 runs 53s vs usual 0s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 26s
 system:pinterest-tier,pinterest,,OK,standard
