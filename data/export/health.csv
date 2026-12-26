@@ -2,14 +2,14 @@
 system:ledger-size,,,OK,29.6 MB (GitHub refuses files over 100 MB). 
 system:ledger-table:content,,,OK,"38,015 rows, 20.8 MB (with its indexes)"
 system:ledger-table:jobs,,,OK,"8,074 rows, 5.9 MB (with its indexes)"
-system:ledger-table:job_events,,,OK,"21,538 rows, 2.6 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"1,014 rows, 0.2 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"21,637 rows, 2.6 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"1,047 rows, 0.2 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 198 new posts a day; those alone add roughly 53 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:ledger-growth,,,OK,about 169 new posts a day; those alone add roughly 45 MB a year (before gzip). Old logs are archived by 'maintain'.
 system:publish-speed,,,OK,last 5 runs 0s vs usual 0s
-system:plan-speed,,,OK,last 5 runs 26s vs usual 0s
+system:plan-speed,,,OK,last 5 runs 9s vs usual 0s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 26s
 system:pinterest-tier,pinterest,,OK,standard
