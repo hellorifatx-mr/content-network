@@ -1,14 +1,14 @@
 ﻿item,platform,category,status,detail
-system:ledger-size,,,OK,29.0 MB (GitHub refuses files over 100 MB). 
-system:ledger-table:content,,,OK,"38,015 rows, 20.7 MB (with its indexes)"
+system:ledger-size,,,OK,29.1 MB (GitHub refuses files over 100 MB). 
+system:ledger-table:content,,,OK,"38,015 rows, 20.8 MB (with its indexes)"
 system:ledger-table:jobs,,,OK,"8,074 rows, 5.6 MB (with its indexes)"
 system:ledger-table:job_events,,,OK,"20,376 rows, 2.4 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"1,067 rows, 0.2 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"1,097 rows, 0.3 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 111 new posts a day; those alone add roughly 28 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:ledger-growth,,,OK,about 84 new posts a day; those alone add roughly 21 MB a year (before gzip). Old logs are archived by 'maintain'.
 system:publish-speed,,,OK,last 5 runs 0s vs usual 0s
 system:plan-speed,,,OK,last 5 runs 0s vs usual 0s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 26s
