@@ -1,15 +1,47 @@
 ﻿item,platform,category,status,detail
-system:ledger-size,,,OK,29.1 MB (GitHub refuses files over 100 MB). 
+01-rich_lifestyle.fb,facebook,01-rich_lifestyle,OK,page OK
+01-rich_lifestyle.ig,instagram,01-rich_lifestyle,OK,account OK
+01-quotes.fb,facebook,01-quotes,OK,page OK
+01-quotes.ig,instagram,01-quotes,OK,account OK
+02-quotes.fb,facebook,02-quotes,OK,page OK
+02-quotes.ig,instagram,02-quotes,OK,account OK
+01-media_shots.fb,facebook,01-media_shots,OK,page OK
+01-media_shots.ig,instagram,01-media_shots,OK,account OK
+01-Personal-Finance.fb,facebook,01-Personal-Finance,OK,page OK
+01-Personal-Finance.ig,instagram,01-Personal-Finance,OK,account OK
+02-Personal-Finance.fb,facebook,02-Personal-Finance,OK,page OK
+02-Personal-Finance.ig,instagram,02-Personal-Finance,OK,account OK
+03-Personal-Finance.fb,facebook,03-Personal-Finance,OK,page OK
+03-Personal-Finance.ig,instagram,03-Personal-Finance,OK,account OK
+06-Personal-Finance..fb,facebook,06-Personal-Finance,OK,page OK
+06-Personal-Finance.ig,instagram,06-Personal-Finance,OK,account OK
+05-Problem-Solving-Ecommerce.fb,facebook,05-Problem-Solving-Ecommerce,OK,page OK
+05-Problem-Solving-Ecommerce.ig,instagram,05-Problem-Solving-Ecommerce,OK,account OK
+01-service-dev.fb,facebook,01-service-dev,OK,page OK
+01-service-dev.ig,instagram,01-service-dev,OK,account OK
+02-service-dev.fb,facebook,02-service-dev,OK,page OK
+02-service-dev.ig,instagram,02-service-dev,OK,account OK
+01-Problem-Solving-Ecommerce.fb,facebook,01-Problem-Solving-Ecommerce,OK,page OK
+01-Problem-Solving-Ecommerce.ig,instagram,01-Problem-Solving-Ecommerce,OK,account OK
+05-media_shots.fb,facebook,05-media_shots,OK,page OK
+05-media_shots.ig,instagram,05-media_shots,OK,account OK
+03-Problem-Solving-Ecommerce.fb,facebook,03-Problem-Solving-Ecommerce,OK,page OK
+03-Problem-Solving-Ecommerce.ig,instagram,03-Problem-Solving-Ecommerce,OK,account OK
+02-Problem-Solving-Ecommerce.fb,facebook,02-Problem-Solving-Ecommerce,OK,page OK
+02-Problem-Solving-Ecommerce.ig,instagram,02-Problem-Solving-Ecommerce,OK,account OK
+01-Personal-Finance.fb2,facebook,01-Personal-Finance,OK,page OK
+01-Personal-Finance.ig2,instagram,01-Personal-Finance,OK,account OK
+system:ledger-size,,,OK,29.7 MB (GitHub refuses files over 100 MB). 
 system:ledger-table:content,,,OK,"38,015 rows, 20.8 MB (with its indexes)"
-system:ledger-table:jobs,,,OK,"8,074 rows, 5.6 MB (with its indexes)"
-system:ledger-table:job_events,,,OK,"20,376 rows, 2.4 MB (with its indexes)"
-system:ledger-table:runs,,,OK,"1,198 rows, 0.3 MB (with its indexes)"
+system:ledger-table:jobs,,,OK,"8,266 rows, 6.1 MB (with its indexes)"
+system:ledger-table:job_events,,,OK,"20,764 rows, 2.5 MB (with its indexes)"
+system:ledger-table:runs,,,OK,"1,230 rows, 0.3 MB (with its indexes)"
 system:ledger-table:tiktok_sources,,,OK,"9 rows, 0.0 MB (with its indexes)"
 system:ledger-table:asset_items,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:jobs_archive,,,OK,"0 rows, 0.0 MB (with its indexes)"
 system:ledger-table:tiktok_downloads,,,OK,"7 rows, 0.0 MB (with its indexes)"
-system:ledger-growth,,,OK,about 0 new posts a day; those alone add roughly 0 MB a year (before gzip). Old logs are archived by 'maintain'.
-system:publish-speed,,,OK,last 5 runs 0s vs usual 0s
-system:plan-speed,,,OK,last 5 runs 0s vs usual 0s
+system:ledger-growth,,,OK,about 27 new posts a day; those alone add roughly 7 MB a year (before gzip). Old logs are archived by 'maintain'.
+system:publish-speed,,,OK,last 5 runs 9s vs usual 0s
+system:plan-speed,,,OK,last 5 runs 63s vs usual 0s
 system:scan-speed,,,OK,last 5 runs 72s vs usual 26s
 system:pinterest-tier,pinterest,,OK,standard
